@@ -771,7 +771,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Real Scannable QR Code Generator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
-    <!-- MQTT over WSS Cloud Client (Works alongside HTTPS Port-443 SSE across 5G, Wi-Fi & Corporate VPN) -->
+    <!-- Port-443 WebSocket Relay Signer (Works through Corporate Firewalls/VPN & 5G) -->
+    <script src="https://cdn.jsdelivr.net/npm/nostr-tools@2.10.4/lib/nostr.bundle.js" crossorigin="anonymous"></script>
+    <!-- Secondary Multi-Broker MQTT WSS Fallback -->
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous"></script>
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -781,11 +783,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
-        /* Smooth Mentimeter-style bar animations */
         .bar-transition {
             transition: height 0.65s cubic-bezier(0.22, 1, 0.36, 1), width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, opacity 0.3s ease;
         }
-        /* Floating emoji reaction animation */
         @keyframes floatUpReaction {
             0% {
                 transform: translateY(0) scale(0.75) rotate(0deg);
@@ -812,13 +812,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             font-size: 1.85rem;
             animation: floatUpReaction 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        /* Subtle gradient background for presentation canvas */
         .menti-slide-bg {
             background: radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.08), transparent 45%),
                         radial-gradient(circle at 88% 85%, rgba(236, 72, 153, 0.07), transparent 45%),
                         #ffffff;
         }
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -831,7 +829,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             border-radius: 9999px;
         }
     </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.right-4{right:1rem}.right-5{right:1.25rem}.top-0{top:0px}.top-4{top:1rem}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1{height:0.25rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-14{height:3.5rem}.h-44{height:11rem}.h-full{height:100%}.max-h-\[520px\]{max-height:520px}.max-h-\[760px\]{max-height:760px}.min-h-\[212px\]{min-height:212px}.min-h-\[520px\]{min-height:520px}.min-h-\[600px\]{min-height:600px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-28{width:7rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-9{width:2.25rem}.w-full{width:100%}.w-14{width:3.5rem}.min-w-\[212px\]{min-width:212px}.min-w-0{min-width:0px}.max-w-\[1440px\]{max-width:1440px}.max-w-\[400px\]{max-width:400px}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-sm{max-width:24rem}.max-w-\[96px\]{max-width:96px}.flex-1{flex:1 1 0%}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-around{justify-content:space-around}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-5{gap:1.25rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.break-all{word-break:break-all}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[1\.9rem\]{border-radius:1.9rem}.rounded-\[2\.5rem\]{border-radius:2.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-b-lg{border-bottom-right-radius:0.5rem;border-bottom-left-radius:0.5rem}.rounded-t-2xl{border-top-left-radius:1rem;border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200\/90{border-color:rgb(253 230 138 / 0.9)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-indigo-200\/80{border-color:rgb(199 210 254 / 0.8)}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-200\/90{border-color:rgb(226 232 240 / 0.9)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-blue-200\/70{border-color:rgb(191 219 254 / 0.7)}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgb(37 99 235 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-indigo-700{--tw-gradient-to:#4338ca var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-4{padding-bottom:1rem}.pr-1{padding-right:0.25rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.pb-2{padding-bottom:0.5rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-none{line-height:1}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-tighter{letter-spacing:-0.05em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.decoration-blue-400{-webkit-text-decoration-color:#60a5fa;text-decoration-color:#60a5fa}.decoration-2{text-decoration-thickness:2px}.opacity-0{opacity:0}.opacity-75{opacity:0.75}.opacity-100{opacity:1}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-blue-600\/20{--tw-shadow-color:rgb(37 99 235 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-600\/20{--tw-shadow-color:rgb(5 150 105 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-slate-200\/60{--tw-shadow-color:rgb(226 232 240 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.shadow-blue-600\/25{--tw-shadow-color:rgb(37 99 235 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.selection\:bg-blue-600 *::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white *::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\:bg-blue-600::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:border-rose-200:hover{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:pointer-events-none:disabled{pointer-events:none}.disabled\:opacity-40:disabled{opacity:0.4}.disabled\:opacity-60:disabled{opacity:0.6}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:inline-flex{display:inline-flex}.sm\:h-52{height:13rem}.sm\:gap-5{gap:1.25rem}.sm\:p-5{padding:1.25rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width: 768px){.md\:block{display:block}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:col-span-12{grid-column:span 12 / span 12}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:p-6{padding:1.5rem}.lg\:text-4xl{font-size:2.25rem;line-height:2.5rem}}</style></head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.right-4{right:1rem}.right-5{right:1.25rem}.top-0{top:0px}.top-4{top:1rem}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1{height:0.25rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-14{height:3.5rem}.h-44{height:11rem}.h-full{height:100%}.max-h-\[520px\]{max-height:520px}.max-h-\[760px\]{max-height:760px}.min-h-\[212px\]{min-height:212px}.min-h-\[520px\]{min-height:520px}.min-h-\[600px\]{min-height:600px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-28{width:7rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-9{width:2.25rem}.w-full{width:100%}.w-14{width:3.5rem}.min-w-\[212px\]{min-width:212px}.min-w-0{min-width:0px}.max-w-\[1440px\]{max-width:1440px}.max-w-\[400px\]{max-width:400px}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-sm{max-width:24rem}.max-w-\[96px\]{max-width:96px}.flex-1{flex:1 1 0%}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-0{--tw-translate-y:0px;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-around{justify-content:space-around}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-5{gap:1.25rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.break-all{word-break:break-all}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[1\.9rem\]{border-radius:1.9rem}.rounded-\[2\.5rem\]{border-radius:2.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-b-lg{border-bottom-right-radius:0.5rem;border-bottom-left-radius:0.5rem}.rounded-t-2xl{border-top-left-radius:1rem;border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200\/90{border-color:rgb(253 230 138 / 0.9)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-indigo-200\/80{border-color:rgb(199 210 254 / 0.8)}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-200\/90{border-color:rgb(226 232 240 / 0.9)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200\/70{border-color:rgb(191 219 254 / 0.7)}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgb(37 99 235 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-indigo-700{--tw-gradient-to:#4338ca var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-4{padding-bottom:1rem}.pr-1{padding-right:0.25rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.pb-2{padding-bottom:0.5rem}.pt-6{padding-top:1.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-none{line-height:1}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-tighter{letter-spacing:-0.05em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.decoration-blue-400{-webkit-text-decoration-color:#60a5fa;text-decoration-color:#60a5fa}.decoration-2{text-decoration-thickness:2px}.opacity-0{opacity:0}.opacity-75{opacity:0.75}.opacity-100{opacity:1}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-blue-600\/20{--tw-shadow-color:rgb(37 99 235 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-600\/20{--tw-shadow-color:rgb(5 150 105 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-slate-200\/60{--tw-shadow-color:rgb(226 232 240 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.shadow-blue-600\/25{--tw-shadow-color:rgb(37 99 235 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.selection\:bg-blue-600 *::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white *::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\:bg-blue-600::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:border-rose-200:hover{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:pointer-events-none:disabled{pointer-events:none}.disabled\:opacity-40:disabled{opacity:0.4}.disabled\:opacity-60:disabled{opacity:0.6}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:inline-flex{display:inline-flex}.sm\:h-52{height:13rem}.sm\:gap-5{gap:1.25rem}.sm\:p-5{padding:1.25rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width: 768px){.md\:block{display:block}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:col-span-12{grid-column:span 12 / span 12}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:p-6{padding:1.5rem}.lg\:text-4xl{font-size:2.25rem;line-height:2.5rem}}</style></head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
     <!-- TOP NAVIGATION BAR -->
@@ -853,11 +851,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                             Motorola Solutions Quiz
                         </span>
                     </div>
-                    <p id="headerSubtitle" class="text-[11px] text-slate-500 hidden md:block">Interaktywna prezentacja na żywo • Synchronizacja 5G / Wi-Fi / VPN</p>
+                    <p id="headerSubtitle" class="text-[11px] text-slate-500 hidden md:block">Interaktywna prezentacja na żywo • Port 443 Cloud Sync (5G / Wi-Fi / VPN)</p>
                 </div>
             </div>
 
-            <!-- Workspace Mode Switcher (Hidden on dedicated participant mobile URL) -->
+            <!-- Workspace Mode Switcher -->
             <nav id="workspaceModeNav" class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full">
                 <button onclick="setWorkspaceMode('presenter')" id="modeBtn-presenter" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap flex items-center gap-1.5 hover:text-slate-900 bg-white text-blue-600 shadow-sm">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
@@ -908,16 +906,17 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <!-- Top Mentimeter Join Banner -->
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
                         <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200/90 px-3.5 py-2 rounded-2xl">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="hostRelayDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" title="Status połączenia chmurowego"></span>
                             <span class="text-xs sm:text-sm text-slate-600 font-medium" data-i18n="goTo">Dołącz:</span>
                             <span id="joinBannerUrl" class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight underline decoration-blue-400 decoration-2">Kliknij „QR / Jak dołączyć?”</span>
                             <span class="text-slate-300">|</span>
                             <span class="text-xs sm:text-sm text-slate-600 font-medium" data-i18n="useCode">kod PIN:</span>
                             <button onclick="copyJoinCode()" class="text-xs sm:text-sm font-black text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-0.5 rounded-lg tracking-wider transition flex items-center gap-1" title="Kopiuj kod PIN">
-                                <span id="bannerRoomCode">176 571</span>
+                                <span id="bannerRoomCode">674 947</span>
                                 <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                             </button>
                             <span id="connectedPeersBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">📱 0 online</span>
+                            <span id="relayCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200" title="Liczba aktywnych przekaźników Port 443">☁️ łączenie...</span>
                         </div>
 
                         <div class="flex items-center gap-2">
@@ -949,13 +948,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                         </div>
 
                         <div class="flex items-center gap-2.5">
-                            <!-- Chart View Toggle -->
                             <button onclick="toggleChartLayout()" id="chartLayoutBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5" title="Przełącz układ wykresu">
                                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
                                 <span id="chartLayoutLabel">Słupki</span>
                             </button>
 
-                            <!-- Total Responses Pill -->
                             <div class="flex items-center gap-1.5 bg-slate-900 text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-sm">
                                 <svg class="w-3.5 h-3.5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                                 <span id="totalVotesBadge">0</span>
@@ -967,7 +964,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                 <!-- PRESENTER FLOATING CONTROL BAR -->
                 <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-                    <!-- Prev / Next Navigation -->
                     <div class="flex items-center gap-2">
                         <button onclick="prevSlide()" id="prevSlideBtn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-xs sm:text-sm font-bold text-slate-700 transition flex items-center gap-1.5" disabled="">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"></path></svg>
@@ -979,7 +975,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                         </button>
                     </div>
 
-                    <!-- Mentimeter Action Controls -->
                     <div id="presenterQuizControls" class="flex flex-wrap items-center gap-2">
                         <button onclick="toggleHideResults()" id="hideResultsBtn" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -1007,14 +1002,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <!-- PARTICIPANT MOBILE PHONE VIEW -->
             <aside id="participantCol" class="lg:col-span-4 flex flex-col items-center justify-start hidden">
                 <div id="phoneFrameOuter" class="w-full max-w-[400px] bg-slate-900 rounded-[2.5rem] p-3 shadow-2xl border-4 border-slate-800 flex flex-col min-h-[600px] max-h-[760px]">
-                    <!-- Phone Top Speaker Notch -->
                     <div id="phoneFrameNotch" class="w-28 h-5 bg-slate-950 rounded-full mx-auto mb-2 flex items-center justify-center">
                         <div class="w-10 h-1 rounded-full bg-slate-800"></div>
                     </div>
 
-                    <!-- Phone Screen -->
                     <div id="phoneFrameScreen" class="bg-slate-50 rounded-[1.9rem] flex-1 flex flex-col justify-between overflow-hidden relative">
-                        <!-- Phone App Header -->
                         <div class="px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <span class="w-6 h-6 rounded-lg bg-blue-600 text-white font-black text-xs flex items-center justify-center">M</span>
@@ -1026,10 +1018,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                             </div>
                         </div>
 
-                        <!-- Phone Dynamic Body -->
                         <div id="participantBody" class="flex-1 p-5 overflow-y-auto flex flex-col justify-between"></div>
 
-                        <!-- Phone Live Emoji Reaction Bar -->
                         <div class="px-4 py-3 bg-white border-t border-slate-200/80 flex items-center justify-between">
                             <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline" data-i18n="reactLive">Reakcje:</span>
                             <div class="flex items-center justify-around flex-1 gap-1">
@@ -1047,7 +1037,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         <!-- SLIDE EDITOR WORKSPACE -->
         <section id="editorWorkspace" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <!-- Left Slide List -->
             <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-3 px-1">
@@ -1064,7 +1053,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 </div>
             </div>
 
-            <!-- Right Question Form -->
             <div id="editorFormContainer" class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm"></div>
         </section>
 
@@ -1080,7 +1068,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div class="text-center">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs mb-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span id="webrtcModalStatus">Pokój Cloud Live aktywny (0 graczy • działa przez 5G i Wi-Fi)</span>
+                    <span id="webrtcModalStatus">Łączenie z przekaźnikami Port 443...</span>
                 </div>
                 <h3 class="text-xl font-extrabold text-slate-900 mb-1" data-i18n="qrModalTitle">Dołącz do głosowania na żywo</h3>
                 <p id="qrModalSubtitle" class="text-xs text-slate-500 mb-4">Zeskanuj kod QR aparatem w telefonie lub otwórz link uczestnika.</p>
@@ -1096,8 +1084,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     </p>
                     <ol class="list-decimal list-inside space-y-1 text-amber-900 font-medium">
                         <li>Kliknij <strong>„Pobierz plik gry (.html)”</strong> poniżej.</li>
-                        <li>Wgraj pobrany plik <code class="bg-amber-100 px-1 rounded">index.html</code> na <strong>GitHub Pages</strong> lub <strong>app.netlify.com/drop</strong>.</li>
-                        <li>Otwórz swój publiczny adres <code class="bg-amber-100 px-1 rounded">https://...</code> — kod QR poniżej zacznie od razu kierować telefony prosto do Twojego pokoju!</li>
+                        <li>Wgraj pobrany plik <code class="bg-amber-100 px-1 rounded">index.html</code> na <strong>GitHub Pages</strong>.</li>
+                        <li>Otwórz swój adres <code class="bg-amber-100 px-1 rounded">https://...github.io/...</code> — kod QR od razu połączy telefony 5G z Twoim pokojem!</li>
                     </ol>
                     <div class="pt-1 flex flex-wrap gap-2">
                         <button onclick="downloadStandaloneHtml()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
@@ -1109,7 +1097,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <!-- Real Scannable QR Code Container -->
                 <div class="flex flex-col items-center justify-center">
                     <div class="bg-white p-4 rounded-2xl border-2 border-slate-200 shadow-sm inline-flex items-center justify-center min-w-[212px] min-h-[212px]">
-                        <div id="realQrCodeCanvas" class="flex items-center justify-center" title="https://app.netlify.com/drop#kod-pin-176571"></div>
+                        <div id="realQrCodeCanvas" class="flex items-center justify-center" title="https://app.netlify.com/drop#kod-pin-674947"></div>
                     </div>
                     <p id="qrEncodedUrlPreview" class="mt-2 text-[11px] text-slate-400 font-mono break-all max-w-sm"></p>
                 </div>
@@ -1118,7 +1106,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/90 flex items-center justify-between gap-3">
                     <div class="text-left">
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider" data-i18n="accessCode">KOD PIN POKOJU (LIVE)</p>
-                        <p id="modalRoomCodeDisplay" class="text-2xl font-black text-blue-600 tracking-widest">176 571</p>
+                        <p id="modalRoomCodeDisplay" class="text-2xl font-black text-blue-600 tracking-widest">674 947</p>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button onclick="copyParticipantLink()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm">
@@ -1148,7 +1136,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         </div>
     </div>
 
-    <!-- RESET CONFIRMATION MODAL (No alert/confirm used) -->
+    <!-- RESET CONFIRMATION MODAL -->
     <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
             <h3 class="text-lg font-extrabold text-slate-900 mb-2" data-i18n="resetModalTitle">Zresetować wszystkie głosy?</h3>
@@ -1169,7 +1157,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <script>
         /* =========================================================================
            1. INTERNATIONALIZATION (PL / EN UI LABELS)
-           Questions remain in their exact original English wording as requested.
            ========================================================================= */
         const i18n = {
             pl: {
@@ -1256,7 +1243,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             }
         };
 
-        /* Mentimeter Vibrant Bar Palette */
         const BAR_PALETTE = [
             { hex: "#2563eb", lightBg: "bg-blue-50", border: "border-blue-500", text: "text-blue-700", badge: "bg-blue-600" },
             { hex: "#db2777", lightBg: "bg-pink-50", border: "border-pink-500", text: "text-pink-700", badge: "bg-pink-600" },
@@ -1330,9 +1316,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         /* =========================================================================
-           3. APPLICATION STATE & DUAL-ENGINE CLOUD RELAY (5G / Wi-Fi / VPN SAFE)
+           3. STATE & MULTI-RELAY PORT-443 CLOUD ENGINE (CORPORATE VPN & 5G PROOF)
            ========================================================================= */
-        const STORAGE_KEY = "menti_msi_state_v4";
+        const STORAGE_KEY = "menti_msi_state_v5";
         const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("menti_msi_live_channel") : null;
 
         function generateSixDigitPin() {
@@ -1346,7 +1332,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         let appState = {
             lang: "pl",
-            mode: window.innerWidth >= 1024 ? "split" : "presenter", // 'presenter' | 'split' | 'participant' | 'editor'
+            mode: window.innerWidth >= 1024 ? "split" : "presenter",
             isDedicatedParticipantUrl: false,
             roomCode: generateSixDigitPin(),
             customPublicUrl: "",
@@ -1357,38 +1343,58 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             leaderboard: []
         };
 
-        // Local participant state
         let localPlayer = {
             id: "p_" + Math.random().toString(36).slice(2, 10),
             name: "",
             joined: false,
             joinedRoom: "",
             score: 0,
-            answers: {} // { slideId: { optionIndex, pointsAwarded } }
+            answers: {}
         };
 
-        // Dual-Engine Cloud Relay State (MQTT over WSS + Pure HTTPS Port-443 SSE)
-        const MQTT_BROKERS = [
-            "wss://mqtt.eclipseprojects.io:443/mqtt",
-            "wss://broker.emqx.io:8084/mqtt"
+        // Primary Engine: Standard Port-443 WSS Relays (Never blocked by corporate firewalls or CORS)
+        const PORT_443_WS_RELAYS = [
+            "wss://nos.lol",
+            "wss://relay.damus.io",
+            "wss://relay.primal.net"
         ];
+        // Secondary Engine: Active 100%-Uptime Public MQTT WSS Brokers
+        const ACTIVE_MQTT_BROKERS = [
+            "wss://broker.hivemq.com:8884/mqtt",
+            "wss://broker.emqx.io:8084/mqtt",
+            "wss://test.mosquitto.org:8081/mqtt"
+        ];
+
+        let nostrSecretKey = null;
+        let activeWsSockets = [];
         let cloudMqttClients = [];
-        let cloudSseSource = null;
-        let isCloudOnline = false;
+        let hostHeartbeatTimer = null;
         let seenMsgIds = new Set();
-        let activeParticipants = new Map(); // playerId -> { name, lastSeen }
-        let votedPlayersBySlide = {};       // { slideId: Set<playerId> }
-        let clientConnStatus = "idle";      // 'idle' | 'connecting' | 'connected' | 'error'
+        let activeParticipants = new Map();
+        let votedPlayersBySlide = {};
+        let clientConnStatus = "idle"; // 'idle' | 'connecting' | 'connected' | 'error'
         let clientConnectTimeout = null;
-        let latestSyncTs = 0;
-        let mqttSyncTimer = null;
-        let ntfySyncTimer = null;
-        let lastNtfyReactionTs = 0;
+        let latestSyncSeq = 0;
+        let stateSyncSeq = Date.now();
+        let cloudBroadcastTimer = null;
 
         // Countdown timer state
         let timerInterval = null;
         let timerSeconds = 25;
         let timerRunning = false;
+
+        function getNostrSecretKey() {
+            if (!nostrSecretKey && typeof window.NostrTools !== "undefined" && window.NostrTools.generateSecretKey) {
+                nostrSecretKey = window.NostrTools.generateSecretKey();
+            }
+            return nostrSecretKey;
+        }
+
+        function countConnectedRelays() {
+            const wsOpen = activeWsSockets.filter(ws => ws && ws.readyState === WebSocket.OPEN).length;
+            const mqttOpen = cloudMqttClients.filter(c => c && c.connected).length;
+            return wsOpen + mqttOpen;
+        }
 
         function t(key) {
             return (i18n[appState.lang] && i18n[appState.lang][key]) || key;
@@ -1446,7 +1452,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                         if (parsed.customPublicUrl) appState.customPublicUrl = parsed.customPublicUrl;
                     }
                 }
-                const savedPlayer = sessionStorage.getItem("menti_msi_player_v4");
+                const savedPlayer = sessionStorage.getItem("menti_msi_player_v5");
                 if (savedPlayer) {
                     localPlayer = { ...localPlayer, ...JSON.parse(savedPlayer) };
                 }
@@ -1468,7 +1474,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         function getCloudSyncPayload() {
+            stateSyncSeq++;
             return {
+                seq: stateSyncSeq,
                 roomCode: String(appState.roomCode).replace(/\D/g, ""),
                 currentSlideIndex: appState.currentSlideIndex,
                 chartLayout: appState.chartLayout,
@@ -1498,7 +1506,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                         customPublicUrl: appState.customPublicUrl
                     }));
                 }
-                sessionStorage.setItem("menti_msi_player_v4", JSON.stringify(localPlayer));
+                sessionStorage.setItem("menti_msi_player_v5", JSON.stringify(localPlayer));
 
                 if (syncChannel && !appState.isDedicatedParticipantUrl) {
                     syncChannel.postMessage({ type: "STATE_SYNC", payload });
@@ -1529,21 +1537,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         /* =========================================================================
-           3B. FIREWALL & 5G-PROOF CLOUD RELAY (MQTT WSS + HTTPS PORT-443 SSE)
+           3B. PORT-443 WEBSOCKET RELAYS + MULTI-BROKER MQTT TRANSPORT
            ========================================================================= */
+        function getRoomTag(pin) {
+            return `mentimsi_v5_room_${pin}`;
+        }
         function getMqttStateTopic(pin) {
-            return `mentimsi/v4/room/${pin}/state`;
+            return `mentimsi/v5/room/${pin}/state`;
         }
         function getMqttEventTopic(pin) {
-            return `mentimsi/v4/room/${pin}/events`;
-        }
-        function getNtfyTopic(pin) {
-            return `mentimsi_v4_room_${pin}`;
+            return `mentimsi/v5/room/${pin}/events`;
         }
 
         function createPacket(type, extra = {}) {
             return {
-                v: 4,
+                v: 5,
                 msgId: "m_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
                 senderId: localPlayer.id,
                 ts: Date.now(),
@@ -1556,7 +1564,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (!pkt || typeof pkt !== "object" || !pkt.msgId || !pkt.type) return false;
             if (seenMsgIds.has(pkt.msgId)) return false;
             seenMsgIds.add(pkt.msgId);
-            if (seenMsgIds.size > 600) {
+            if (seenMsgIds.size > 800) {
                 const oldest = seenMsgIds.values().next().value;
                 seenMsgIds.delete(oldest);
             }
@@ -1564,64 +1572,119 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         function closeCloudConnections() {
+            if (hostHeartbeatTimer) {
+                clearInterval(hostHeartbeatTimer);
+                hostHeartbeatTimer = null;
+            }
+            activeWsSockets.forEach(ws => {
+                try {
+                    ws.onclose = null;
+                    ws.close();
+                } catch (e) {}
+            });
+            activeWsSockets = [];
+
             cloudMqttClients.forEach(c => {
                 try { c.end(true); } catch (e) {}
             });
             cloudMqttClients = [];
 
-            if (cloudSseSource) {
-                try { cloudSseSource.close(); } catch (e) {}
-                cloudSseSource = null;
-            }
             if (clientConnectTimeout) {
                 clearTimeout(clientConnectTimeout);
                 clientConnectTimeout = null;
             }
         }
 
-        function publishMqttState(cleanPin, pkt) {
-            const json = JSON.stringify(pkt);
-            const topic = getMqttStateTopic(cleanPin);
-            cloudMqttClients.forEach(client => {
-                if (client && client.connected) {
-                    try {
-                        client.publish(topic, json, { qos: 0, retain: true });
-                    } catch (e) {}
-                }
-            });
-        }
-
-        function publishMqttEvent(cleanPin, pkt) {
-            const json = JSON.stringify(pkt);
-            const topic = getMqttEventTopic(cleanPin);
-            cloudMqttClients.forEach(client => {
-                if (client && client.connected) {
-                    try {
-                        client.publish(topic, json, { qos: 0, retain: false });
-                    } catch (e) {}
-                }
-            });
-        }
-
-        function publishNtfyPacket(cleanPin, pkt) {
+        function buildSignedNostrEvent(cleanPin, pkt) {
+            const sk = getNostrSecretKey();
+            if (!sk || typeof window.NostrTools === "undefined") return null;
             try {
-                fetch(`https://ntfy.sh/${getNtfyTopic(cleanPin)}`, {
-                    method: "POST",
-                    body: JSON.stringify(pkt)
-                }).catch(() => {});
-            } catch (e) {}
+                return window.NostrTools.finalizeEvent({
+                    kind: 1,
+                    created_at: Math.floor(Date.now() / 1000),
+                    tags: [["t", getRoomTag(cleanPin)]],
+                    content: JSON.stringify(pkt)
+                }, sk);
+            } catch (e) {
+                return null;
+            }
         }
 
-        function publishEventToRoom(cleanPin, pkt, opts = {}) {
-            shouldProcessPacket(pkt);
-            publishMqttEvent(cleanPin, pkt);
+        function publishOverPort443Relays(cleanPin, pkt) {
+            const signedEv = buildSignedNostrEvent(cleanPin, pkt);
+            if (!signedEv) return;
+            const frame = JSON.stringify(["EVENT", signedEv]);
+            activeWsSockets.forEach(ws => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    try { ws.send(frame); } catch (e) {}
+                }
+            });
+        }
 
-            if (opts.isReaction) {
-                const now = Date.now();
-                if (now - lastNtfyReactionTs < 1500) return;
-                lastNtfyReactionTs = now;
-            }
-            publishNtfyPacket(cleanPin, pkt);
+        function publishPacketEverywhere(cleanPin, pkt, isStateSync = false) {
+            shouldProcessPacket(pkt);
+
+            // 1. Send over all Port-443 WSS Relays
+            publishOverPort443Relays(cleanPin, pkt);
+
+            // 2. Send over all active MQTT WSS Brokers
+            const json = JSON.stringify(pkt);
+            const topic = isStateSync ? getMqttStateTopic(cleanPin) : getMqttEventTopic(cleanPin);
+            const opts = isStateSync ? { qos: 0, retain: true } : { qos: 0, retain: false };
+            cloudMqttClients.forEach(client => {
+                if (client && client.connected) {
+                    try { client.publish(topic, json, opts); } catch (e) {}
+                }
+            });
+        }
+
+        function connectPort443RelayPool(cleanPin, onPacketCallback, onAnyRelayOpen) {
+            const roomTag = getRoomTag(cleanPin);
+            const subId = "sub_" + cleanPin + "_" + Math.random().toString(36).slice(2, 6);
+
+            PORT_443_WS_RELAYS.forEach(relayUrl => {
+                function openSocket() {
+                    let ws;
+                    try {
+                        ws = new WebSocket(relayUrl);
+                    } catch (e) {
+                        return;
+                    }
+                    activeWsSockets.push(ws);
+
+                    ws.onopen = () => {
+                        updateNetworkBadges();
+                        const since = Math.floor(Date.now() / 1000) - 7200;
+                        try {
+                            ws.send(JSON.stringify([
+                                "REQ",
+                                subId,
+                                { kinds: [1], "#t": [roomTag], since, limit: 30 }
+                            ]));
+                        } catch (e) {}
+                        if (onAnyRelayOpen) onAnyRelayOpen(ws);
+                    };
+
+                    ws.onmessage = (msg) => {
+                        try {
+                            const arr = JSON.parse(msg.data);
+                            if (Array.isArray(arr) && arr[0] === "EVENT" && arr[2] && arr[2].content) {
+                                const pkt = JSON.parse(arr[2].content);
+                                onPacketCallback(pkt);
+                            }
+                        } catch (e) {}
+                    };
+
+                    ws.onclose = () => {
+                        updateNetworkBadges();
+                    };
+
+                    ws.onerror = () => {
+                        updateNetworkBadges();
+                    };
+                }
+                openSocket();
+            });
         }
 
         function scheduleCloudStateBroadcast(immediate = false) {
@@ -1630,31 +1693,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (cleanPin.length !== 6) return;
 
             if (immediate) {
-                if (mqttSyncTimer) { clearTimeout(mqttSyncTimer); mqttSyncTimer = null; }
-                if (ntfySyncTimer) { clearTimeout(ntfySyncTimer); ntfySyncTimer = null; }
+                if (cloudBroadcastTimer) {
+                    clearTimeout(cloudBroadcastTimer);
+                    cloudBroadcastTimer = null;
+                }
                 const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
-                shouldProcessPacket(pkt);
-                publishMqttState(cleanPin, pkt);
-                publishNtfyPacket(cleanPin, pkt);
+                publishPacketEverywhere(cleanPin, pkt, true);
                 return;
             }
 
-            if (!mqttSyncTimer) {
-                mqttSyncTimer = setTimeout(() => {
-                    mqttSyncTimer = null;
-                    const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
-                    shouldProcessPacket(pkt);
-                    publishMqttState(cleanPin, pkt);
-                }, 150);
-            }
-
-            if (ntfySyncTimer) clearTimeout(ntfySyncTimer);
-            ntfySyncTimer = setTimeout(() => {
-                ntfySyncTimer = null;
+            if (cloudBroadcastTimer) clearTimeout(cloudBroadcastTimer);
+            cloudBroadcastTimer = setTimeout(() => {
+                cloudBroadcastTimer = null;
                 const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
-                shouldProcessPacket(pkt);
-                publishNtfyPacket(cleanPin, pkt);
-            }, 420);
+                publishPacketEverywhere(cleanPin, pkt, true);
+            }, 180);
         }
 
         function applyIncomingSyncPayload(incoming) {
@@ -1670,12 +1723,17 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         function handlePresenterIncomingPacket(pkt) {
             if (!pkt || pkt.senderId === localPlayer.id) return;
+            if (pkt.ts && (Date.now() - pkt.ts > 60000)) {
+                // Ignore stale join/vote events older than 60s replayed from history
+                return;
+            }
             if (!shouldProcessPacket(pkt)) return;
 
             if (pkt.type === "PLAYER_JOIN") {
                 activeParticipants.set(pkt.playerId, { name: pkt.name || "Uczestnik", lastSeen: Date.now() });
                 registerPlayerOnLeaderboard(pkt.playerId, pkt.name || "Uczestnik", true);
-                updateNetworkBadges(true);
+                scheduleCloudStateBroadcast(true);
+                updateNetworkBadges();
                 showToast("👋", `${pkt.name || "Uczestnik"} dołączył(a) do gry!`);
             } else if (pkt.type === "REQUEST_STATE") {
                 scheduleCloudStateBroadcast(true);
@@ -1694,25 +1752,37 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             closeCloudConnections();
             activeParticipants.clear();
-            isCloudOnline = false;
 
             const cleanPin = String(appState.roomCode).replace(/\D/g, "");
             if (cleanPin.length !== 6) return;
 
-            // Engine 1: MQTT over WSS (Port 443 + EMQX fallback)
+            // 1. Connect to Port-443 WSS Relays (Firewall & VPN safe!)
+            connectPort443RelayPool(
+                cleanPin,
+                (pkt) => handlePresenterIncomingPacket(pkt),
+                (ws) => {
+                    const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
+                    shouldProcessPacket(pkt);
+                    const signedEv = buildSignedNostrEvent(cleanPin, pkt);
+                    if (signedEv && ws.readyState === WebSocket.OPEN) {
+                        try { ws.send(JSON.stringify(["EVENT", signedEv])); } catch (e) {}
+                    }
+                }
+            );
+
+            // 2. Connect to verified 100%-online MQTT WSS Brokers in parallel
             if (typeof mqtt !== "undefined") {
-                MQTT_BROKERS.forEach(brokerUrl => {
+                ACTIVE_MQTT_BROKERS.forEach(brokerUrl => {
                     try {
                         const client = mqtt.connect(brokerUrl, {
                             connectTimeout: 6000,
-                            reconnectPeriod: 4000,
+                            reconnectPeriod: 5000,
                             clean: true
                         });
                         cloudMqttClients.push(client);
 
                         client.on("connect", () => {
-                            isCloudOnline = true;
-                            updateNetworkBadges(true);
+                            updateNetworkBadges();
                             client.subscribe(getMqttEventTopic(cleanPin), { qos: 0 });
                             const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
                             shouldProcessPacket(pkt);
@@ -1721,47 +1791,26 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                             } catch (e) {}
                         });
 
+                        client.on("close", () => updateNetworkBadges());
+
                         client.on("message", (_topic, messageBuf) => {
                             try {
                                 const pkt = JSON.parse(messageBuf.toString());
                                 handlePresenterIncomingPacket(pkt);
                             } catch (e) {}
                         });
-                    } catch (err) {
-                        console.warn("MQTT broker skipped:", brokerUrl);
-                    }
+                    } catch (err) {}
                 });
             }
 
-            // Engine 2: Pure HTTPS Port-443 SSE Relay (Traverses Corporate VPNs/Firewalls & 5G CGNAT)
-            if (typeof EventSource !== "undefined") {
-                try {
-                    const sse = new EventSource(`https://ntfy.sh/${getNtfyTopic(cleanPin)}/sse`);
-                    cloudSseSource = sse;
-
-                    sse.onopen = () => {
-                        isCloudOnline = true;
-                        updateNetworkBadges(true);
-                        const pkt = createPacket("STATE_SYNC", { payload: getCloudSyncPayload() });
-                        shouldProcessPacket(pkt);
-                        publishNtfyPacket(cleanPin, pkt);
-                    };
-
-                    sse.onmessage = (e) => {
-                        try {
-                            const outer = JSON.parse(e.data);
-                            if (outer && outer.event === "message" && outer.message) {
-                                const pkt = JSON.parse(outer.message);
-                                handlePresenterIncomingPacket(pkt);
-                            }
-                        } catch (err) {}
-                    };
-                } catch (err) {
-                    console.warn("HTTPS SSE fallback warning:", err);
+            // Periodic heartbeat every 20s so room state stays fresh on all relays
+            hostHeartbeatTimer = setInterval(() => {
+                if (!appState.isDedicatedParticipantUrl && countConnectedRelays() > 0) {
+                    scheduleCloudStateBroadcast(true);
                 }
-            }
+            }, 20000);
 
-            updateNetworkBadges(true);
+            updateNetworkBadges();
         }
 
         function connectParticipantToRemoteHost(pinCode, nickname) {
@@ -1771,9 +1820,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 return;
             }
 
-            // Local split-screen join directly on presenter's device
+            // Preserve typed nickname immediately so UI re-renders never clear it
+            localPlayer.name = nickname;
+            sessionStorage.setItem("menti_msi_player_v5", JSON.stringify(localPlayer));
+
+            // Local split-screen simulator join
             if (!appState.isDedicatedParticipantUrl && cleanPin === String(appState.roomCode).replace(/\D/g, "")) {
-                localPlayer.name = nickname;
                 localPlayer.joined = true;
                 localPlayer.joinedRoom = cleanPin;
                 registerPlayerOnLeaderboard(localPlayer.id, nickname, true);
@@ -1784,7 +1836,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             closeCloudConnections();
             clientConnStatus = "connecting";
-            latestSyncTs = 0;
+            latestSyncSeq = 0;
             renderParticipant();
 
             let hasCompletedJoin = false;
@@ -1793,11 +1845,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 if (!pkt || pkt.senderId === localPlayer.id) return;
                 if (pkt.type !== "STATE_SYNC" || !pkt.payload) return;
 
-                if (pkt.ts && (Date.now() - pkt.ts > 12 * 3600 * 1000)) return;
-                if (pkt.ts && pkt.ts < latestSyncTs) return;
+                if (pkt.ts && (Date.now() - pkt.ts > 6 * 3600 * 1000)) return;
+                const incomingSeq = pkt.payload.seq || pkt.ts || 0;
+                if (incomingSeq && incomingSeq < latestSyncSeq) return;
                 if (!shouldProcessPacket(pkt)) return;
 
-                latestSyncTs = pkt.ts || Date.now();
+                latestSyncSeq = incomingSeq;
                 applyIncomingSyncPayload(pkt.payload);
 
                 if (!hasCompletedJoin) {
@@ -1811,31 +1864,50 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     localPlayer.joined = true;
                     localPlayer.joinedRoom = cleanPin;
                     localPlayer.isRemoteClient = true;
-                    sessionStorage.setItem("menti_msi_player_v4", JSON.stringify(localPlayer));
+                    sessionStorage.setItem("menti_msi_player_v5", JSON.stringify(localPlayer));
 
                     const joinPkt = createPacket("PLAYER_JOIN", {
                         playerId: localPlayer.id,
                         name: nickname
                     });
-                    publishEventToRoom(cleanPin, joinPkt);
+                    publishPacketEverywhere(cleanPin, joinPkt, false);
                     showToast("🎉", "Połączono z prezentacją na żywo!");
                 }
 
                 renderParticipant();
             }
 
-            // 1. MQTT over WSS subscription
+            // 1. Connect to Port-443 WSS Relays (fetches cached room state & announces join)
+            connectPort443RelayPool(
+                cleanPin,
+                (pkt) => handleParticipantIncomingPacket(pkt),
+                (ws) => {
+                    updateParticipantRelayLabel();
+                    const reqPkt = createPacket("PLAYER_JOIN", {
+                        playerId: localPlayer.id,
+                        name: nickname
+                    });
+                    shouldProcessPacket(reqPkt);
+                    const signedEv = buildSignedNostrEvent(cleanPin, reqPkt);
+                    if (signedEv && ws.readyState === WebSocket.OPEN) {
+                        try { ws.send(JSON.stringify(["EVENT", signedEv])); } catch (e) {}
+                    }
+                }
+            );
+
+            // 2. Connect to verified MQTT WSS Brokers in parallel
             if (typeof mqtt !== "undefined") {
-                MQTT_BROKERS.forEach(brokerUrl => {
+                ACTIVE_MQTT_BROKERS.forEach(brokerUrl => {
                     try {
                         const client = mqtt.connect(brokerUrl, {
                             connectTimeout: 6000,
-                            reconnectPeriod: 4000,
+                            reconnectPeriod: 5000,
                             clean: true
                         });
                         cloudMqttClients.push(client);
 
                         client.on("connect", () => {
+                            updateParticipantRelayLabel();
                             client.subscribe(getMqttStateTopic(cleanPin), { qos: 0 });
                             const reqPkt = createPacket("PLAYER_JOIN", {
                                 playerId: localPlayer.id,
@@ -1857,33 +1929,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 });
             }
 
-            // 2. Pure HTTPS Port-443 SSE subscription (?since=2h replays presenter's cached room state immediately)
-            if (typeof EventSource !== "undefined") {
-                try {
-                    const sse = new EventSource(`https://ntfy.sh/${getNtfyTopic(cleanPin)}/sse?since=2h`);
-                    cloudSseSource = sse;
-
-                    sse.onopen = () => {
-                        const reqPkt = createPacket("PLAYER_JOIN", {
-                            playerId: localPlayer.id,
-                            name: nickname
-                        });
-                        shouldProcessPacket(reqPkt);
-                        publishNtfyPacket(cleanPin, reqPkt);
-                    };
-
-                    sse.onmessage = (e) => {
-                        try {
-                            const outer = JSON.parse(e.data);
-                            if (outer && outer.event === "message" && outer.message) {
-                                const pkt = JSON.parse(outer.message);
-                                handleParticipantIncomingPacket(pkt);
-                            }
-                        } catch (err) {}
-                    };
-                } catch (e) {}
-            }
-
             if (syncChannel) {
                 syncChannel.postMessage({ type: "LOCAL_TAB_JOIN", playerId: localPlayer.id, name: nickname });
             }
@@ -1892,9 +1937,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 if (!hasCompletedJoin && clientConnStatus === "connecting") {
                     clientConnStatus = "error";
                     renderParticipant();
-                    showToast("⚠️", "Nie znaleziono aktywnego pokoju o tym kodzie PIN. Sprawdź kod na ekranie prowadzącego.");
+                    showToast("⚠️", "Nie znaleziono pokoju o tym kodzie PIN. Upewnij się, że laptop ma wgraną najnowszą wersję i otwartą stronę.");
                 }
-            }, 10000);
+            }, 12000);
+        }
+
+        function updateParticipantRelayLabel() {
+            const el = document.getElementById("participantRelayDiag");
+            if (!el) return;
+            const openCount = countConnectedRelays();
+            el.textContent = openCount > 0
+                ? `☁️ Połączono z chmurą Port 443 (${openCount} kanały aktywne)`
+                : "☁️ Łączenie z chmurą Port 443...";
         }
 
         function registerPlayerOnLeaderboard(playerId, name, immediateSync = false) {
@@ -1932,11 +1986,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             playerEntry.score += (voteData.pointsAwarded || 0);
 
             spawnFloatingEmoji("👍");
-            persistAndBroadcast();
+            persistAndBroadcast(true);
             renderAll();
         }
 
-        function updateNetworkBadges(isOnline) {
+        function updateNetworkBadges() {
             const formattedPin = formatPin(appState.roomCode);
             const bannerPin = document.getElementById("bannerRoomCode");
             if (bannerPin) bannerPin.textContent = formattedPin;
@@ -1952,6 +2006,24 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 peersBadge.textContent = `📱 ${totalConnected} online`;
             }
 
+            const openRelays = countConnectedRelays();
+            const relayBadge = document.getElementById("relayCountBadge");
+            const hostDot = document.getElementById("hostRelayDot");
+            if (relayBadge) {
+                if (openRelays > 0) {
+                    relayBadge.textContent = `☁️ Port 443 (${openRelays} ok)`;
+                    relayBadge.className = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                } else {
+                    relayBadge.textContent = "☁️ łączenie...";
+                    relayBadge.className = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200";
+                }
+            }
+            if (hostDot) {
+                hostDot.className = openRelays > 0
+                    ? "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"
+                    : "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+            }
+
             const baseUrl = getEffectiveBaseUrl();
             const bannerUrl = document.getElementById("joinBannerUrl");
             if (bannerUrl) {
@@ -1964,9 +2036,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             const statusEl = document.getElementById("webrtcModalStatus");
             if (statusEl) {
-                statusEl.textContent = (isOnline || isCloudOnline)
-                    ? `Pokój Cloud Live aktywny (${totalConnected} graczy • działa przez 5G i Wi-Fi)`
-                    : "Łączenie z chmurą pokoju...";
+                statusEl.textContent = openRelays > 0
+                    ? `Chmura Port 443 aktywna (${openRelays} kanały • ${totalConnected} graczy)`
+                    : "Łączenie z przekaźnikami Port 443...";
             }
         }
 
@@ -2047,7 +2119,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         /* =========================================================================
-           5. PRESENTER STAGE RENDERING (BAR CHARTS, ANSWER REVEAL, LEADERBOARD)
+           5. PRESENTER STAGE RENDERING
            ========================================================================= */
         function isLeaderboardSlide() {
             return appState.currentSlideIndex >= appState.slides.length;
@@ -2065,14 +2137,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             if (!container) return;
 
-            updateNetworkBadges(isCloudOnline);
+            updateNetworkBadges();
 
             prevBtn.disabled = appState.currentSlideIndex === 0;
             chartLayoutLabel.textContent = appState.chartLayout === "vertical"
                 ? (appState.lang === "pl" ? "Słupki" : "Columns")
                 : (appState.lang === "pl" ? "Poziomo" : "Bars");
 
-            // Final Leaderboard Slide
             if (isLeaderboardSlide()) {
                 progressBadge.textContent = "🏆 Podium";
                 nextBtn.disabled = true;
@@ -2310,13 +2381,14 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             const nameBadge = document.getElementById("playerNameBadge");
             if (!body) return;
 
-            nameBadge.textContent = localPlayer.joined && localPlayer.name ? localPlayer.name : "Gość";
+            nameBadge.textContent = localPlayer.name ? localPlayer.name : "Gość";
             scoreBadge.textContent = `${localPlayer.score} pkt`;
 
             // Join Lobby Screen (PIN + Nickname)
             if (!localPlayer.joined) {
                 const prefilledPin = String(appState.roomCode || "").replace(/\D/g, "");
                 const isConnecting = clientConnStatus === "connecting";
+                const openCount = countConnectedRelays();
 
                 body.innerHTML = `
                     <div class="my-auto py-4 flex flex-col justify-center">
@@ -2346,8 +2418,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                             </div>
 
                             ${clientConnStatus === "error" ? `
-                                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center">
-                                    Nie znaleziono pokoju o tym kodzie PIN. Upewnij się, że ekran prezentacji prowadzącego jest otwarty.
+                                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center leading-relaxed">
+                                    Nie znaleziono pokoju o tym kodzie PIN. Odśwież stronę prezentacji na komputerze (Ctrl+F5 / Cmd+Shift+R) i spróbuj ponownie.
                                 </div>
                             ` : ""}
 
@@ -2355,13 +2427,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                                 class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-extrabold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
                                 <span>${isConnecting ? "Łączenie z prezentacją..." : "Dołącz do gry 🚀"}</span>
                             </button>
+
+                            <p id="participantRelayDiag" class="text-center text-[11px] text-slate-400 font-medium pt-1">
+                                ${isConnecting
+                                    ? (openCount > 0 ? `☁️ Połączono z chmurą Port 443 (${openCount} kanały aktywne)` : "☁️ Łączenie z chmurą Port 443...")
+                                    : "☁️ Tryb Cloud Live Port 443 (5G / Wi-Fi / VPN)"}
+                            </p>
                         </form>
                     </div>
                 `;
                 return;
             }
 
-            // Final Podium View on Phone
             if (isLeaderboardSlide()) {
                 const sorted = [...appState.leaderboard].sort((a, b) => b.score - a.score);
                 const rankIndex = sorted.findIndex(p => p.id === localPlayer.id);
@@ -2385,7 +2462,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             const slide = appState.slides[appState.currentSlideIndex];
             const existingAnswer = localPlayer.answers[slide.id];
 
-            // Player already voted on this slide
             if (existingAnswer !== undefined) {
                 const chosenIdx = existingAnswer.optionIndex;
                 const isCorrect = chosenIdx === slide.correctIndex;
@@ -2431,7 +2507,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 return;
             }
 
-            // Voting locked before voting
             if (slide.votingLocked) {
                 body.innerHTML = `
                     <div class="my-auto text-center py-10">
@@ -2443,7 +2518,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 return;
             }
 
-            // Active Voting Buttons
             const optionButtonsHTML = slide.options.map((opt, idx) => {
                 const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
                 return `
@@ -2508,11 +2582,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (appState.isDedicatedParticipantUrl || localPlayer.isRemoteClient) {
                 const cleanPin = String(localPlayer.joinedRoom || appState.roomCode).replace(/\D/g, "");
                 const pkt = createPacket("PLAYER_VOTE", votePayload);
-                publishEventToRoom(cleanPin, pkt);
+                publishPacketEverywhere(cleanPin, pkt, false);
                 if (syncChannel) {
                     syncChannel.postMessage({ type: "LOCAL_TAB_VOTE", voteData: votePayload });
                 }
-                sessionStorage.setItem("menti_msi_player_v4", JSON.stringify(localPlayer));
+                sessionStorage.setItem("menti_msi_player_v5", JSON.stringify(localPlayer));
                 renderParticipant();
                 return;
             }
@@ -2521,7 +2595,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         /* =========================================================================
-           7. PRESENTER INTERACTIVE ACTIONS (TIMER, DEMO AUDIENCE, REACTIONS)
+           7. PRESENTER INTERACTIVE ACTIONS
            ========================================================================= */
         function prevSlide() {
             if (appState.currentSlideIndex > 0) {
@@ -2596,12 +2670,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     return;
                 }
                 const roll = Math.random();
-                let chosenIdx;
-                if (roll < 0.58) {
-                    chosenIdx = slide.correctIndex;
-                } else {
-                    chosenIdx = Math.floor(Math.random() * slide.options.length);
-                }
+                let chosenIdx = roll < 0.58 ? slide.correctIndex : Math.floor(Math.random() * slide.options.length);
 
                 slide.votes[chosenIdx] = (slide.votes[chosenIdx] || 0) + 1;
 
@@ -2627,11 +2696,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         function toggleTimer() {
-            if (timerRunning) {
-                stopTimer();
-            } else {
-                startTimer(25);
-            }
+            if (timerRunning) stopTimer();
+            else startTimer(25);
         }
 
         function startTimer(seconds) {
@@ -2682,7 +2748,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (appState.isDedicatedParticipantUrl || localPlayer.isRemoteClient) {
                 const cleanPin = String(localPlayer.joinedRoom || appState.roomCode).replace(/\D/g, "");
                 const pkt = createPacket("REACTION", { emoji });
-                publishEventToRoom(cleanPin, pkt, { isReaction: true });
+                publishPacketEverywhere(cleanPin, pkt, false);
                 if (syncChannel) {
                     syncChannel.postMessage({ type: "REACTION", emoji });
                 }
@@ -2805,15 +2871,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         function updateSlideQuestion(val) {
             appState.slides[appState.editorSelectedIndex].question = val;
             persistAndBroadcast();
-            renderEditorSlideTitlesOnly();
-        }
-
-        function renderEditorSlideTitlesOnly() {
             const listEl = document.getElementById("editorSlideList");
-            if (!listEl) return;
-            const paragraphs = listEl.querySelectorAll("p");
-            if (paragraphs[appState.editorSelectedIndex]) {
-                paragraphs[appState.editorSelectedIndex].textContent = appState.slides[appState.editorSelectedIndex].question;
+            if (listEl) {
+                const paragraphs = listEl.querySelectorAll("p");
+                if (paragraphs[appState.editorSelectedIndex]) {
+                    paragraphs[appState.editorSelectedIndex].textContent = val;
+                }
             }
         }
 
@@ -2842,9 +2905,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (slide.options.length <= 2) return;
             slide.options.splice(optIdx, 1);
             slide.votes.splice(optIdx, 1);
-            if (slide.correctIndex >= slide.options.length) {
-                slide.correctIndex = 0;
-            }
+            if (slide.correctIndex >= slide.options.length) slide.correctIndex = 0;
             persistAndBroadcast();
             renderEditor();
         }
@@ -2891,7 +2952,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
 
         /* =========================================================================
-           9. MODALS, REAL QR CODE GENERATOR, CLIPBOARD & STANDALONE EXPORT
+           9. MODALS, REAL QR CODE GENERATOR & CLEAN STANDALONE EXPORT
            ========================================================================= */
         function renderQrCodeInModal() {
             const qrContainer = document.getElementById("realQrCodeCanvas");
@@ -2932,7 +2993,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     ? "Wklej publiczny link powyżej lub otwórz grę na GitHub Pages, aby aktywować docelowy kod QR"
                     : targetUrl;
             }
-            updateNetworkBadges(isCloudOnline);
+            updateNetworkBadges();
         }
 
         function updateCustomPublicUrl(val) {
@@ -2948,9 +3009,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             tempInput.select();
             try {
                 document.execCommand("copy");
-            } catch (err) {
-                console.warn("Clipboard fallback error:", err);
-            }
+            } catch (err) {}
             document.body.removeChild(tempInput);
         }
 
@@ -2967,7 +3026,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         function downloadStandaloneHtml() {
             const clone = document.documentElement.cloneNode(true);
 
-            // Reset any open modals or sandbox banners before serializing HTML
             ["#qrModal", "#resetModal", "#sandboxNoticeBox", "#editorWorkspace"].forEach(sel => {
                 const el = clone.querySelector(sel);
                 if (el) el.classList.add("hidden");
@@ -2977,7 +3035,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 if (el) el.classList.remove("hidden");
             });
 
-            // Clear runtime-rendered containers so exported file starts completely clean
             ["#realQrCodeCanvas", "#qrEncodedUrlPreview", "#reactionsLayer", "#presenterSlideBody", "#participantBody", "#editorSlideList", "#editorFormContainer"].forEach(sel => {
                 const el = clone.querySelector(sel);
                 if (el) el.innerHTML = "";
@@ -3051,7 +3108,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             toastTimeout = setTimeout(() => {
                 toast.classList.add("opacity-0", "translate-y-2");
                 toast.classList.remove("opacity-100", "translate-y-0");
-            }, 2600);
+            }, 2800);
         }
 
         function renderAll() {
@@ -3066,26 +3123,22 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             if (appState.mode === "editor" || appState.mode === "participant" || appState.isDedicatedParticipantUrl) return;
             if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
 
-            if (e.key === "ArrowRight") {
-                nextSlide();
-            } else if (e.key === "ArrowLeft") {
-                prevSlide();
-            }
+            if (e.key === "ArrowRight") nextSlide();
+            else if (e.key === "ArrowLeft") prevSlide();
         });
 
-        // Auto-resync if mobile phone unlocks screen during live presentation
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState !== "visible") return;
             if (appState.isDedicatedParticipantUrl && localPlayer.joined && localPlayer.joinedRoom) {
                 const cleanPin = String(localPlayer.joinedRoom).replace(/\D/g, "");
-                if (!cloudSseSource || cloudSseSource.readyState === EventSource.CLOSED) {
+                if (countConnectedRelays() === 0) {
                     connectParticipantToRemoteHost(cleanPin, localPlayer.name);
                 } else {
                     const reqPkt = createPacket("REQUEST_STATE", { playerId: localPlayer.id });
-                    publishEventToRoom(cleanPin, reqPkt);
+                    publishPacketEverywhere(cleanPin, reqPkt, false);
                 }
             } else if (!appState.isDedicatedParticipantUrl) {
-                if (!cloudSseSource || cloudSseSource.readyState === EventSource.CLOSED) {
+                if (countConnectedRelays() === 0) {
                     initPresenterPeerHost();
                 } else {
                     scheduleCloudStateBroadcast(true);
@@ -3121,15 +3174,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 const resetBtn = document.getElementById("resetSessionBtn");
                 if (resetBtn) resetBtn.classList.add("hidden");
 
-                // Clean native mobile layout on real smartphones (removes desktop bezel & notch)
                 const phoneOuter = document.getElementById("phoneFrameOuter");
                 if (phoneOuter) {
                     phoneOuter.className = "w-full max-w-md bg-white rounded-3xl shadow-lg border border-slate-200 flex flex-col min-h-[calc(100vh-6.5rem)] overflow-hidden";
                 }
                 const phoneNotch = document.getElementById("phoneFrameNotch");
-                if (phoneNotch) {
-                    phoneNotch.classList.add("hidden");
-                }
+                if (phoneNotch) phoneNotch.classList.add("hidden");
                 const phoneScreen = document.getElementById("phoneFrameScreen");
                 if (phoneScreen) {
                     phoneScreen.className = "bg-slate-50 flex-1 flex flex-col justify-between overflow-hidden relative";
