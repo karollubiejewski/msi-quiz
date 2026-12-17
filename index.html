@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="pl"><head><base href="https://1117520827-atari-embeds.googleusercontent.com/embeds/ce54a24f4a92db1444480df30308e955/inner-frame-minified.html?jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.pl.QCvLcc_twko.O%2Fd%3D1%2Frs%3DAHpOoo9KXdcfUCl7QKd2GIguRI_qbsUJ7w%2Fm%3D__features__" target="_blank">
+      <script>
+        (function() {
+          if (window.__atariInitRender) {
+            window.__atariInitRender(false);
+            return;
+          }
+          var isLiquid = false;
+          var guardsInstalled = false;
+          var LOCAL_DOWNLOAD_URL_RE = /^(?:blob|data):/i;
+          var PROTOCOL_RELATIVE_RE = /^[\/\\]{2}/;
+          var FORBIDDEN_TAG_RE = /^(?:iframe|frame|object|embed)$/i;
+          var XLINK_NS = 'http://www.w3.org/1999/xlink';
+          var origPreventDefault = Event.prototype.preventDefault;
+          var origStopPropagation = Event.prototype.stopPropagation;
+          var origStopImmediatePropagation =
+              Event.prototype.stopImmediatePropagation;
+          var origAddEventListener = EventTarget.prototype.addEventListener;
+          var origRemoveEventListener =
+              EventTarget.prototype.removeEventListener;
+          var origWindowStop = window.stop ? window.stop.bind(window) : null;
+          var origElementRemove = Element.prototype.remove;
+          var origGetAttribute = Element.prototype.getAttribute;
+          var origGetAttributeNS = Element.prototype.getAttributeNS;
+          var origHasAttribute = Element.prototype.hasAttribute;
+          var origHasAttributeNS = Element.prototype.hasAttributeNS;
+          var origSetAttribute = Element.prototype.setAttribute;
+          var origSetAttributeNS = Element.prototype.setAttributeNS;
+          var origSetAttributeNode = Element.prototype.setAttributeNode;
+          var origSetAttributeNodeNS = Element.prototype.setAttributeNodeNS;
+          var origRemoveAttribute = Element.prototype.removeAttribute;
+          var origRemoveAttributeNS = Element.prototype.removeAttributeNS;
+          var origComposedPath = Event.prototype.composedPath;
+          var origCreateElement = Document.prototype.createElement;
+          var origCreateElementNS = Document.prototype.createElementNS;
+          var validatingEvents =
+              typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+          var activeDeferredListeners = null;
+          var inProgrammaticClick = 0;
+
+          function isLinkElement(el) {
+            var tag = el && el.tagName && el.tagName.toLowerCase();
+            return tag === 'a' || tag === 'area';
+          }
+
+          function hasLinkHref(link) {
+            return origHasAttribute.call(link, 'href') ||
+                origHasAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          // Returns the href of an HTML or SVG link, which may only have the
+          // legacy xlink:href attribute.
+          function getLinkHref(link) {
+            return origGetAttribute.call(link, 'href') ||
+                origGetAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          function removeLinkHref(link) {
+            origRemoveAttribute.call(link, 'href');
+            origRemoveAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          // Returns whether the link downloads a file that the app created,
+          // which doesn't send data to other sites.
+          function isLocalDownloadLink(link, href) {
+            return origHasAttribute.call(link, 'download') &&
+                LOCAL_DOWNLOAD_URL_RE.test(href);
+          }
+
+          function isRefreshValue(val) {
+            return String(val || '').trim().toLowerCase() === 'refresh';
+          }
+
+          function purgeMetaRefresh(root) {
+            if (!root || !root.querySelectorAll) return;
+            var metas = root.querySelectorAll('meta[http-equiv]');
+            for (var i = 0; i < metas.length; i++) {
+              if (isRefreshValue(
+                  origGetAttribute.call(metas[i], 'http-equiv'))) {
+                origElementRemove.call(metas[i]);
+              }
+            }
+            var frames = root.querySelectorAll('iframe, frame, object, embed');
+            for (var j = 0; j < frames.length; j++) {
+              origElementRemove.call(frames[j]);
+            }
+          }
+
+          function getParentOrHost(node) {
+            if (!node) return null;
+            if (node.parentElement) return node.parentElement;
+            var parent = node.parentNode;
+            return parent && parent.host ? parent.host : null;
+          }
+
+          function findLinkFromNode(startNode, requireHref) {
+            var el = startNode;
+            while (el && el !== document) {
+              if (isLinkElement(el) && (!requireHref || hasLinkHref(el))) {
+                return el;
+              }
+              el = getParentOrHost(el);
+            }
+            return null;
+          }
+
+          function findLinkFromEvent(e) {
+            if (origComposedPath) {
+              try {
+                var path = origComposedPath.call(e);
+                for (var i = 0; i < path.length; i++) {
+                  var node = path[i];
+                  if (isLinkElement(node) && hasLinkHref(node)) {
+                    return node;
+                  }
+                }
+              } catch (err) {}
+            }
+            return findLinkFromNode(e.target, true);
+          }
+
+          // Keeps the app from opening popups, navigating its frame, and
+          // adding meta refresh tags. document.open() keeps the window, its
+          // prototypes, and the document, so these are installed once per
+          // frame rather than on every render.
+          function installNavigationGuards() {
+            try {
+              Object.defineProperty(window, 'open', {
+                value: function() {
+                  return null;
+                },
+                writable: false,
+                configurable: false
+              });
+            } catch (err) {
+              window.open = function() {
+                return null;
+              };
+            }
+            if (window.navigation && window.navigation.addEventListener) {
+              origAddEventListener.call(
+                  window.navigation, 'navigate', function(e) {
+                    if (!e.cancelable || e.destination.sameDocument) return;
+                    if (e.downloadRequest !== null &&
+                        LOCAL_DOWNLOAD_URL_RE.test(e.destination.url)) {
+                      return;
+                    }
+                    origPreventDefault.call(e);
+                  }, true);
+            }
+            var iframeWinDesc = typeof HTMLIFrameElement !== 'undefined' &&
+                Object.getOwnPropertyDescriptor(
+                    HTMLIFrameElement.prototype, 'contentWindow');
+            if (iframeWinDesc && iframeWinDesc.get) {
+              Object.defineProperty(
+                  HTMLIFrameElement.prototype, 'contentWindow', {
+                    get: function() {
+                      return null;
+                    },
+                    configurable: false,
+                    enumerable: true
+                  });
+            }
+            var iframeDocDesc = typeof HTMLIFrameElement !== 'undefined' &&
+                Object.getOwnPropertyDescriptor(
+                    HTMLIFrameElement.prototype, 'contentDocument');
+            if (iframeDocDesc && iframeDocDesc.get) {
+              Object.defineProperty(
+                  HTMLIFrameElement.prototype, 'contentDocument', {
+                    get: function() {
+                      return null;
+                    },
+                    configurable: false,
+                    enumerable: true
+                  });
+            }
+            Document.prototype.createElement = function(tagName, options) {
+              if (FORBIDDEN_TAG_RE.test(String(tagName || ''))) {
+                return origCreateElement.call(this, 'div', options);
+              }
+              return origCreateElement.apply(this, arguments);
+            };
+            if (origCreateElementNS) {
+              Document.prototype.createElementNS = function(ns, qName, opts) {
+                var local = String(qName || '').split(':').pop();
+                if (FORBIDDEN_TAG_RE.test(local)) {
+                  return origCreateElement.call(this, 'div');
+                }
+                return origCreateElementNS.apply(this, arguments);
+              };
+            }
+            var origClick = HTMLElement.prototype.click;
+            HTMLElement.prototype.click = function() {
+              var link = findLinkFromNode(this, true);
+              if (link) {
+                var clickHref = (getLinkHref(link) || '').trim();
+                if (!clickHref.startsWith('#') &&
+                    !isLocalDownloadLink(link, clickHref)) {
+                  return;
+                }
+              }
+              inProgrammaticClick++;
+              try {
+                return origClick.apply(this, arguments);
+              } finally {
+                inProgrammaticClick--;
+              }
+            };
+            function isMetaRefreshAttr(el, name, value) {
+              return el && el.tagName &&
+                  el.tagName.toLowerCase() === 'meta' &&
+                  String(name || '').trim().toLowerCase() === 'http-equiv' &&
+                  isRefreshValue(value);
+            }
+            function validateIfActiveLink(el) {
+              if (!activeDeferredListeners || !isLinkElement(el) ||
+                  !hasLinkHref(el)) {
+                return;
+              }
+              var curHref = (getLinkHref(el) || '').trim();
+              if (!curHref.startsWith('#')) {
+                handleLiquidExternalLink(
+                    activeDeferredListeners.event, el, curHref,
+                    activeDeferredListeners.programmatic);
+              }
+            }
+            Element.prototype.setAttribute = function(name, value) {
+              if (isMetaRefreshAttr(this, name, value)) {
+                origElementRemove.call(this);
+                return;
+              }
+              var res = origSetAttribute.apply(this, arguments);
+              if (String(name || '').toLowerCase() === 'href') {
+                validateIfActiveLink(this);
+              }
+              return res;
+            };
+            if (origSetAttributeNS) {
+              Element.prototype.setAttributeNS = function(ns, name, value) {
+                var local = String(name || '');
+                if (local.includes(':')) local = local.split(':').pop();
+                if (isMetaRefreshAttr(this, local, value)) {
+                  origElementRemove.call(this);
+                  return;
+                }
+                var res = origSetAttributeNS.apply(this, arguments);
+                if (local.toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            if (origSetAttributeNode) {
+              Element.prototype.setAttributeNode = function(attr) {
+                if (attr && isMetaRefreshAttr(this, attr.name, attr.value)) {
+                  origElementRemove.call(this);
+                  return null;
+                }
+                var res = origSetAttributeNode.apply(this, arguments);
+                if (attr && String(attr.name || '').toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            if (origSetAttributeNodeNS) {
+              Element.prototype.setAttributeNodeNS = function(attr) {
+                var name = attr && (attr.localName || attr.name);
+                if (attr && isMetaRefreshAttr(this, name, attr.value)) {
+                  origElementRemove.call(this);
+                  return null;
+                }
+                var res = origSetAttributeNodeNS.apply(this, arguments);
+                if (String(name || '').toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            function wrapHrefSetter(ctor) {
+              if (!ctor || !ctor.prototype) return;
+              var hrefDesc = Object.getOwnPropertyDescriptor(
+                  ctor.prototype, 'href');
+              if (hrefDesc && hrefDesc.set) {
+                Object.defineProperty(ctor.prototype, 'href', {
+                  get: hrefDesc.get,
+                  set: function(value) {
+                    hrefDesc.set.call(this, value);
+                    validateIfActiveLink(this);
+                  },
+                  configurable: true,
+                  enumerable: true
+                });
+              }
+            }
+            if (typeof HTMLAnchorElement !== 'undefined') {
+              wrapHrefSetter(HTMLAnchorElement);
+            }
+            if (typeof HTMLAreaElement !== 'undefined') {
+              wrapHrefSetter(HTMLAreaElement);
+            }
+            if (typeof HTMLMetaElement !== 'undefined') {
+              var desc = Object.getOwnPropertyDescriptor(
+                  HTMLMetaElement.prototype, 'httpEquiv');
+              if (desc && desc.set) {
+                Object.defineProperty(HTMLMetaElement.prototype, 'httpEquiv', {
+                  get: desc.get,
+                  set: function(value) {
+                    if (isRefreshValue(value)) {
+                      origElementRemove.call(this);
+                      return;
+                    }
+                    desc.set.call(this, value);
+                  },
+                  configurable: true,
+                  enumerable: true
+                });
+              }
+            }
+            Event.prototype.stopPropagation = function() {
+              if (validatingEvents && validatingEvents.has(this)) {
+                return;
+              }
+              return origStopPropagation.apply(this, arguments);
+            };
+            Event.prototype.stopImmediatePropagation = function() {
+              if (validatingEvents && validatingEvents.has(this)) {
+                return;
+              }
+              return origStopImmediatePropagation.apply(this, arguments);
+            };
+            var cancelBubbleDesc = Object.getOwnPropertyDescriptor(
+                Event.prototype, 'cancelBubble');
+            if (cancelBubbleDesc && cancelBubbleDesc.set) {
+              Object.defineProperty(Event.prototype, 'cancelBubble', {
+                get: cancelBubbleDesc.get,
+                set: function(val) {
+                  if (val && validatingEvents && validatingEvents.has(this)) {
+                    return;
+                  }
+                  cancelBubbleDesc.set.call(this, val);
+                },
+                configurable: true,
+                enumerable: true
+              });
+            }
+            function wrapAddEventListener(origFn) {
+              return function(type, listener, options) {
+                var res = origFn.apply(this, arguments);
+                if (activeDeferredListeners &&
+                    type === activeDeferredListeners.type) {
+                  origRemoveEventListener.call(
+                      window, activeDeferredListeners.type,
+                      activeDeferredListeners.fn, false);
+                  origAddEventListener.call(
+                      window, activeDeferredListeners.type,
+                      activeDeferredListeners.fn, false);
+                }
+                return res;
+              };
+            }
+            var origWinAdd = window.addEventListener || origAddEventListener;
+            EventTarget.prototype.addEventListener =
+                wrapAddEventListener(origAddEventListener);
+            if (typeof Window !== 'undefined' && Window.prototype) {
+              try {
+                Window.prototype.addEventListener =
+                    wrapAddEventListener(origWinAdd);
+              } catch (err) {}
+            }
+            try {
+              window.addEventListener = wrapAddEventListener(origWinAdd);
+            } catch (err) {}
+            function observeMutations(target) {
+              if (!target || typeof MutationObserver === 'undefined') return;
+              new MutationObserver(function(mutations) {
+                if (activeDeferredListeners) {
+                  for (var i = 0; i < mutations.length; i++) {
+                    var m = mutations[i];
+                    if (m.type === 'attributes' &&
+                        isLinkElement(m.target) &&
+                        hasLinkHref(m.target)) {
+                      var mHref = (getLinkHref(m.target) || '').trim();
+                      if (!mHref.startsWith('#')) {
+                        handleLiquidExternalLink(
+                            activeDeferredListeners.event, m.target, mHref,
+                            activeDeferredListeners.programmatic);
+                      }
+                    }
+                  }
+                }
+                purgeMetaRefresh(target);
+              }).observe(target, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['http-equiv', 'href']
+              });
+            }
+            observeMutations(document);
+            if (Element.prototype.attachShadow) {
+              var origAttachShadow = Element.prototype.attachShadow;
+              Element.prototype.attachShadow = function() {
+                var sr = origAttachShadow.apply(this, arguments);
+                observeMutations(sr);
+                return sr;
+              };
+            }
+          }
+
+          // Returns the URL of an absolute or protocol-relative href, or null.
+          function parseAbsoluteUrl(href) {
+            var candidate =
+                PROTOCOL_RELATIVE_RE.test(href) ? 'https:' + href : href;
+            try {
+              return new URL(candidate);
+            } catch (err) {
+              return null;
+            }
+          }
+
+          // Opens the link in a new tab through the Google redirector, which
+          // warns users before they leave for another site.
+          function routeThroughRedirector(link, url) {
+            var redirectUrl = url.href;
+            if (url.origin !== 'https://www.google.com' ||
+                url.pathname !== '/url' ||
+                !url.searchParams.has('q')) {
+              redirectUrl = 'https://www.google.com/url?q=' +
+                  encodeURIComponent(url.href);
+            }
+            origSetAttribute.call(link, 'href', redirectUrl);
+            origRemoveAttributeNS.call(link, XLINK_NS, 'href');
+            origSetAttribute.call(link, 'target', '_blank');
+            origSetAttribute.call(link, 'rel', 'noopener noreferrer');
+          }
+
+          // Lets Liquid App links open web pages only through the redirector,
+          // and blocks links with other protocols, such as javascript:.
+          // Context menu events rewrite or remove the link attribute so that
+          // "Open link in new tab" also goes through the redirector or is
+          // disabled.
+          function handleLiquidExternalLink(e, link, href, programmatic) {
+            if (isLocalDownloadLink(link, href)) return;
+            if (programmatic || inProgrammaticClick > 0) {
+              removeLinkHref(link);
+              origPreventDefault.call(e);
+              origStopPropagation.call(e);
+              return;
+            }
+            var url = parseAbsoluteUrl(href);
+            var protocol = url ? url.protocol : '';
+            if (protocol === 'http:' || protocol === 'https:') {
+              routeThroughRedirector(link, url);
+            } else if (protocol !== 'mailto:' && protocol !== 'tel:') {
+              if (e.type === 'contextmenu') {
+                removeLinkHref(link);
+              } else {
+                origPreventDefault.call(e);
+                origStopPropagation.call(e);
+              }
+            }
+          }
+
+          function validateLiquidLinkAfterBubble(e, anchor, programmatic) {
+            if (validatingEvents) {
+              validatingEvents.add(e);
+            }
+            var state = {
+              type: e.type,
+              fn: onBubble,
+              event: e,
+              programmatic: programmatic
+            };
+            activeDeferredListeners = state;
+            function checkTarget(ev) {
+              var targetLink = anchor || findLinkFromEvent(ev);
+              if (!targetLink || !hasLinkHref(targetLink)) return;
+              var latestHref = (getLinkHref(targetLink) || '').trim();
+              if (!latestHref.startsWith('#')) {
+                handleLiquidExternalLink(
+                    ev, targetLink, latestHref, programmatic);
+              }
+            }
+            Promise.resolve().then(function() {
+              checkTarget(e);
+              if (activeDeferredListeners === state) {
+                activeDeferredListeners = null;
+              }
+            });
+            function onBubble(ev) {
+              origRemoveEventListener.call(window, ev.type, onBubble, false);
+              checkTarget(ev);
+            }
+            origAddEventListener.call(window, e.type, onBubble, false);
+          }
+
+          function handleLinkClick(e) {
+            var programmatic = inProgrammaticClick > 0;
+            // Find the nearest ancestor link (handles nested icons, spans,
+            // svgs, and shadow DOM).
+            var anchor = findLinkFromEvent(e);
+            if (!anchor) {
+              if (isLiquid) {
+                validateLiquidLinkAfterBubble(e, null, programmatic);
+              }
+              return;
+            }
+
+            if (isLiquid) {
+              validateLiquidLinkAfterBubble(e, anchor, programmatic);
+            }
+            var href = (getLinkHref(anchor) || '').trim();
+            if (!href.startsWith('#')) {
+              if (isLiquid) {
+                handleLiquidExternalLink(e, anchor, href, programmatic);
+              }
+              return;
+            }
+            if (e.type === 'contextmenu') return;
+
+            // Prevent default <base target="_blank"> navigation to a new blank tab.
+            origPreventDefault.call(e);
+            if (!isLiquid) {
+              origStopPropagation.call(e);
+            }
+
+            // Handle empty anchor or top anchor.
+            if (href === '#' || href === '#top') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+
+            // Resolve target element by id, falling back to legacy name attribute.
+            var targetId = href.slice(1);
+            try {
+              targetId = decodeURIComponent(targetId);
+            } catch (err) {}
+
+            var targetEl = document.getElementById(targetId);
+            if (!targetEl) {
+              try {
+                var escaped = window.CSS && CSS.escape ? CSS.escape(targetId) : targetId.replace(/["\\]/g, '\\$&');
+                targetEl = document.querySelector('[name="' + escaped + '"]');
+              } catch (err) {}
+            }
+
+            // Smoothly scroll to the target within the embed and update URL hash history.
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (window.history && window.history.pushState) {
+                window.history.pushState(null, '', href);
+              }
+            }
+          }
+
+          function initRender(nextIsLiquid) {
+            isLiquid = isLiquid || !!nextIsLiquid;
+            if (isLiquid) {
+              if (!guardsInstalled) {
+                guardsInstalled = true;
+                installNavigationGuards();
+              } else {
+                try {
+                  window.addEventListener =
+                      EventTarget.prototype.addEventListener;
+                } catch (err) {}
+              }
+              // document.open() removes the window's listeners, so this is
+              // added on every render.
+              origAddEventListener.call(window, 'beforeunload', function(e) {
+                origPreventDefault.call(e);
+                if (origWindowStop) {
+                  origWindowStop();
+                }
+              }, true);
+              purgeMetaRefresh(document);
+            }
+            // Listen during capturing phase to preempt <base target="_blank">.
+            origAddEventListener.call(
+                document, 'click', handleLinkClick, true);
+            if (isLiquid) {
+              origAddEventListener.call(
+                  document, 'auxclick', handleLinkClick, true);
+              origAddEventListener.call(
+                  document, 'contextmenu', handleLinkClick, true);
+            }
+          }
+
+          try {
+            Object.defineProperty(window, '__atariInitRender', {
+              value: initRender,
+              writable: false,
+              configurable: false
+            });
+          } catch (err) {
+            window.__atariInitRender = initRender;
+          }
+          initRender(false);
+        })();
+      </script>
+    
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MentiMSI — Live Interactive Quiz &amp; Presentation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Real Scannable QR Code Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- PeerJS (WebRTC Live Multiplayer Sync across Phones & Presenter) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        /* Smooth spring-like bar chart transitions */
+        .menti-bar {
+            transition: height 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        width 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.35s ease,
+                        filter 0.35s ease,
+                        transform 0.35s ease;
+        }
+
+        /* Floating emoji reaction animation */
+        @keyframes floatUpReaction {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                transform: translateY(-30px) scale(1.15) rotate(-8deg);
+                opacity: 1;
+            }
+            75% {
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(-280px) scale(0.95) rotate(12deg);
+                opacity: 0;
+            }
+        }
+
+        .floating-reaction {
+            position: absolute;
+            bottom: 24px;
+            pointer-events: none;
+            animation: floatUpReaction 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            z-index: 40;
+            font-size: 1.85rem;
+            filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.14));
+        }
+
+        /* Subtle background pattern for Mentimeter canvas */
+        .slide-canvas-bg {
+            background-color: #ffffff;
+            background-image: 
+                radial-gradient(at 95% 5%, rgba(59, 130, 246, 0.07) 0px, transparent 45%),
+                radial-gradient(at 5% 95%, rgba(236, 72, 153, 0.06) 0px, transparent 45%);
+        }
+
+        /* Podium rise animation */
+        @keyframes riseUp {
+            from {
+                transform: scaleY(0.05);
+                opacity: 0;
+            }
+            to {
+                transform: scaleY(1);
+                opacity: 1;
+            }
+        }
+        .podium-pillar {
+            transform-origin: bottom;
+            animation: riseUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.right-4{right:1rem}.right-5{right:1.25rem}.top-0{top:0px}.top-4{top:1rem}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1\.5{margin-top:0.375rem}.mt-2{margin-top:0.5rem}.mt-6{margin-top:1.5rem}.mb-3{margin-bottom:0.75rem}.mt-3{margin-top:0.75rem}.line-clamp-3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-1{height:0.25rem}.h-10{height:2.5rem}.h-16{height:4rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-9{height:2.25rem}.h-14{height:3.5rem}.h-full{height:100%}.max-h-\[520px\]{max-height:520px}.max-h-\[760px\]{max-height:760px}.min-h-\[176px\]{min-height:176px}.min-h-\[540px\]{min-height:540px}.min-h-\[600px\]{min-height:600px}.min-h-screen{min-height:100vh}.min-h-\[250px\]{min-height:250px}.w-10{width:2.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-28{width:7rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-9{width:2.25rem}.w-full{width:100%}.w-14{width:3.5rem}.min-w-\[176px\]{min-width:176px}.max-w-\[1600px\]{max-width:1600px}.max-w-\[200px\]{max-width:200px}.max-w-\[400px\]{max-width:400px}.max-w-full{max-width:100%}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.max-w-\[115px\]{max-width:115px}.flex-1{flex:1 1 0%}.translate-y-3{--tw-translate-y:0.75rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-around{justify-content:space-around}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[1\.9rem\]{border-radius:1.9rem}.rounded-\[2\.5rem\]{border-radius:2.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-b-lg{border-bottom-right-radius:0.5rem;border-bottom-left-radius:0.5rem}.rounded-t-2xl{border-top-left-radius:1rem;border-top-right-radius:1rem}.border{border-width:1px}.border-4{border-width:4px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-200\/90{border-color:rgb(226 232 240 / 0.9)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/75{background-color:rgb(255 255 255 / 0.75)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-blue-500{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.bg-pink-50{--tw-bg-opacity:1;background-color:rgb(253 242 248 / var(--tw-bg-opacity, 1))}.bg-pink-500{--tw-bg-opacity:1;background-color:rgb(236 72 153 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgb(37 99 235 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-indigo-600{--tw-gradient-to:rgb(79 70 229 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #4f46e5 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-cyan-500{--tw-gradient-to:#06b6d4 var(--tw-gradient-to-position)}.to-indigo-600{--tw-gradient-to:#4f46e5 var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.pb-3{padding-bottom:0.75rem}.pr-1{padding-right:0.25rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.pb-2{padding-bottom:0.5rem}.pt-8{padding-top:2rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-2xl{font-size:1.5rem;line-height:2rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-0.025em}.tracking-tighter{letter-spacing:-0.05em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-pink-700{--tw-text-opacity:1;color:rgb(190 24 93 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.decoration-dotted{-webkit-text-decoration-style:dotted;text-decoration-style:dotted}.underline-offset-4{text-underline-offset:4px}.opacity-0{opacity:0}.opacity-100{opacity:1}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-blue-500\/20{--tw-shadow-color:rgb(59 130 246 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-blue-600\/20{--tw-shadow-color:rgb(37 99 235 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-600\/20{--tw-shadow-color:rgb(5 150 105 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-slate-200\/60{--tw-shadow-color:rgb(226 232 240 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.selection\:bg-blue-600 *::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white *::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.selection\:bg-blue-600::selection{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.selection\:text-white::selection{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:border-rose-200:hover{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:text-blue-600:hover{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.hover\:text-blue-700:hover{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.active\:scale-125:active{--tw-scale-x:1.25;--tw-scale-y:1.25;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:pointer-events-none:disabled{pointer-events:none}.disabled\:opacity-40:disabled{opacity:0.4}.disabled\:opacity-60:disabled{opacity:0.6}@media (min-width: 640px){.sm\:block{display:block}.sm\:min-h-\[600px\]{min-height:600px}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:gap-6{gap:1.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-10{padding-left:2.5rem;padding-right:2.5rem}.sm\:px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:px-8{padding-left:2rem;padding-right:2rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width: 768px){.md\:inline-flex{display:inline-flex}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:flex{display:flex}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:p-6{padding:1.5rem}}@media (min-width: 1280px){.xl\:text-4xl{font-size:2.25rem;line-height:2.5rem}}</style></head>
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+    <!-- Top Navigation & Mode Switcher -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Brand Logo (Mentimeter + MSI inspired) -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 flex items-center justify-center shadow-md shadow-blue-500/20 text-white font-black text-lg tracking-tighter">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 20V10"></path>
+                        <path d="M12 20V4"></path>
+                        <path d="M6 20v-6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">Menti<span class="text-blue-600">MSI</span></span>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            Motorola Solutions Quiz
+                        </span>
+                    </div>
+                    <p id="headerSubtitle" class="text-[11px] text-slate-500 hidden sm:block">Interaktywna prezentacja na żywo • Synchronizacja urządzeń</p>
+                </div>
+            </div>
+
+            <!-- Workspace Mode Switcher -->
+            <nav id="workspaceModeNav" class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full" aria-label="Tryby widoku">
+                <button onclick="setWorkspaceMode('presenter')" id="tab-presenter" class="mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+                    <span data-i18n="modePresenter">Prezentacja</span>
+                </button>
+                <button onclick="setWorkspaceMode('split')" id="tab-split" class="mode-tab hidden lg:flex px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all items-center gap-1.5 whitespace-nowrap hover:text-slate-900 bg-white text-blue-600 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="16" rx="2"></rect><rect x="17" y="6" width="5" height="12" rx="1.5"></rect></svg>
+                    <span data-i18n="modeSplit">Prezentacja + Telefon</span>
+                </button>
+                <button onclick="setWorkspaceMode('participant')" id="tab-participant" class="mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M12 18h.01"></path></svg>
+                    <span data-i18n="modeParticipant">Uczestnik</span>
+                </button>
+                <button onclick="setWorkspaceMode('editor')" id="tab-editor" class="mode-tab px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    <span data-i18n="modeEditor">Edytor</span>
+                </button>
+            </nav>
+
+            <!-- Right Utilities: Language Toggle & Reset -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleLanguage()" id="langBtn" class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 transition flex items-center gap-1" title="Zmień język interfejsu / Switch UI language">
+                    <span>🌐</span>
+                    <span id="langLabel">PL</span>
+                </button>
+                <button id="resetSessionBtn" onclick="openResetModal()" class="p-2 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 transition" title="Resetuj wyniki głosowania">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 lg:p-6 flex flex-col">
+
+        <!-- VIEW 1 & 2: PRESENTER + SPLIT STUDIO CONTAINER -->
+        <div id="liveWorkspace" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+            <!-- PRESENTER STAGE -->
+            <section id="presenterCol" class="lg:col-span-8 flex flex-col gap-4">
+                <!-- Mentimeter Slide Card -->
+                <div class="slide-canvas-bg rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 flex-1 flex flex-col justify-between relative overflow-hidden min-h-[540px] sm:min-h-[600px]">
+                    
+                    <!-- Top Mentimeter Join Banner -->
+                    <div class="px-5 sm:px-8 pt-5 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white/75 backdrop-blur-sm">
+                        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-600 font-medium">
+                            <span id="liveDotIndicator" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span data-i18n="joinAt">Dołącz:</span>
+                            <button onclick="openQrModal()" id="joinBannerUrl" class="font-bold text-slate-900 hover:text-blue-600 underline decoration-dotted underline-offset-4 transition">1117520827-atari-embeds.googleusercontent.com/embeds/ce54a24f4a92db1444480df30308e955/inner-frame-minified.html</button>
+                            <span>|</span>
+                            <span data-i18n="useCode">kod PIN:</span>
+                            <button onclick="copyRoomCode()" class="font-mono font-extrabold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-0.5 rounded-lg border border-blue-200 transition flex items-center gap-1.5" title="Kliknij, aby skopiować kod pokoju">
+                                <span id="bannerRoomCode">432 020</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            </button>
+                            <span id="connectedPeersBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">📱 0 online</span>
+                        </div>
+
+                        <div class="flex items-center gap-2.5">
+                            <!-- QR Code & Join Setup Button -->
+                            <button onclick="openQrModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shadow-blue-600/20">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z"></path></svg>
+                                <span>QR / Jak dołączyć?</span>
+                            </button>
+
+                            <!-- Timer Pill -->
+                            <button onclick="toggleTimer()" id="timerBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 border border-slate-200/80">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 1.5M10 2h4"></path></svg>
+                                <span id="timerDisplay">25s</span>
+                            </button>
+
+                            <!-- Slide Progress Pill -->
+                            <span id="slideCounterBadge" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold tracking-wide">1 / 4</span>
+                        </div>
+                    </div>
+
+                    <!-- Slide Body (Dynamic Question or Final Leaderboard) -->
+                    <div id="presenterSlideBody" class="flex-1 px-5 sm:px-10 py-6 flex flex-col justify-between relative"></div>
+
+                    <!-- Floating Emoji Reactions Container -->
+                    <div id="reactionsStage" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+                    <!-- Bottom Status Bar inside Slide -->
+                    <div class="px-5 sm:px-8 py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <!-- Motorola Batwing stylized emblem -->
+                            <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-sm" title="Motorola Solutions History Quiz">
+                                M
+                            </div>
+                            <span id="slideCategoryLabel" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                Motorola Solutions • Onboarding &amp; Heritage Quiz
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <!-- Layout Toggle (Vertical / Horizontal Chart) -->
+                            <button onclick="toggleChartLayout()" id="chartLayoutBtn" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm" title="Zmień układ wykresu">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+                                <span id="chartLayoutText" data-i18n="barsLayout">Słupki</span>
+                            </button>
+
+                            <!-- Live Participant Counter -->
+                            <div class="flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-full shadow-sm">
+                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                <span id="totalVotesBadge" class="text-xs font-extrabold text-slate-800">0</span>
+                                <span class="text-xs text-slate-500" data-i18n="votesLabel">głosów</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Presenter Control Dock (Mentimeter Floating Bottom Toolbar) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-3 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                    <!-- Slide Navigation -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="prevSlide()" id="prevSlideBtn" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5" disabled="">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
+                            <span data-i18n="prevBtn">Wstecz</span>
+                        </button>
+                        <button onclick="nextSlide()" id="nextSlideBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm">
+                            <span id="nextSlideBtnText" data-i18n="nextBtn">Następne</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Presenter Interactive Controls -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Hide/Show Results -->
+                        <button onclick="toggleHideResults()" id="hideResultsBtn" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5" style="display: inline-flex;">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <span id="hideResultsText" data-i18n="hideResults">Ukryj wyniki</span>
+                        </button>
+
+                        <!-- Lock Voting -->
+                        <button onclick="toggleLockVoting()" id="lockVotingBtn" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5" style="display: inline-flex;">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <span id="lockVotingText" data-i18n="closeVoting">Zamknij głosowanie</span>
+                        </button>
+
+                        <!-- Reveal Correct Answer -->
+                        <button onclick="toggleRevealAnswer()" id="revealAnswerBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm shadow-emerald-600/20" style="display: inline-flex;">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>
+                            <span id="revealAnswerText" data-i18n="showAnswer">Pokaż odpowiedź</span>
+                        </button>
+
+                        <!-- Simulate Crowd Votes -->
+                        <button onclick="simulateAudienceVotes()" id="simulateCrowdBtn" class="px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs sm:text-sm transition flex items-center gap-1.5" title="Symuluj głosy zespołu na żywo" style="display: inline-flex;">
+                            <span>⚡</span>
+                            <span data-i18n="simulateVotes">+10 głosów (Demo)</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PARTICIPANT MOBILE PHONE VIEW (Right column in Split Mode or Centered in Participant Mode) -->
+            <aside id="participantCol" class="lg:col-span-4 flex flex-col items-center justify-start">
+                <div class="w-full max-w-[400px] bg-slate-900 rounded-[2.5rem] p-3 shadow-2xl border-4 border-slate-800 flex flex-col min-h-[600px] max-h-[760px]">
+                    <!-- Phone Top Speaker Notch -->
+                    <div class="w-28 h-5 bg-slate-950 rounded-full mx-auto mb-2 flex items-center justify-center">
+                        <div class="w-10 h-1 rounded-full bg-slate-800"></div>
+                    </div>
+
+                    <!-- Phone Screen -->
+                    <div class="bg-slate-50 rounded-[1.9rem] flex-1 flex flex-col justify-between overflow-hidden relative">
+                        <!-- Phone App Header -->
+                        <div class="px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-lg bg-blue-600 text-white font-black text-xs flex items-center justify-center">
+                                    M
+                                </div>
+                                <span class="font-extrabold text-sm text-slate-900">menti-msi</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openChangeNickname()" id="playerBadgeBtn" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition flex items-center gap-1">
+                                    <span id="playerNameDisplay">Gość</span>
+                                    <span class="text-blue-600 font-extrabold" id="playerScoreDisplay">0 pkt</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Participant Content -->
+                        <div id="participantScreenBody" class="flex-1 p-5 overflow-y-auto flex flex-col justify-between"></div>
+
+                        <!-- Live Emoji Reaction Bar (Mentimeter Mobile Footer) -->
+                        <div class="px-4 py-3 bg-white border-t border-slate-200/80 flex items-center justify-around">
+                            <button onclick="sendReaction('❤️')" class="w-10 h-10 rounded-full bg-rose-50 hover:bg-rose-100 active:scale-125 transition flex items-center justify-center text-lg" title="Wyślij serduszko">❤️</button>
+                            <button onclick="sendReaction('👍')" class="w-10 h-10 rounded-full bg-blue-50 hover:bg-blue-100 active:scale-125 transition flex items-center justify-center text-lg" title="Super">👍</button>
+                            <button onclick="sendReaction('🎉')" class="w-10 h-10 rounded-full bg-amber-50 hover:bg-amber-100 active:scale-125 transition flex items-center justify-center text-lg" title="Świętuj">🎉</button>
+                            <button onclick="sendReaction('🚀')" class="w-10 h-10 rounded-full bg-indigo-50 hover:bg-indigo-100 active:scale-125 transition flex items-center justify-center text-lg" title="Rakieta">🚀</button>
+                            <button onclick="sendReaction('💡')" class="w-10 h-10 rounded-full bg-emerald-50 hover:bg-emerald-100 active:scale-125 transition flex items-center justify-center text-lg" title="Ciekawostka">💡</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- VIEW 3: SLIDE EDITOR WORKSPACE -->
+        <section id="editorWorkspace" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Slide List Sidebar -->
+            <div class="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-extrabold text-slate-900 text-base" data-i18n="slidesListTitle">Slajdy prezentacji</h2>
+                        <button onclick="addNewSlide()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1 shadow-sm">
+                            <span>+</span>
+                            <span data-i18n="addSlideBtn">Nowe pytanie</span>
+                        </button>
+                    </div>
+                    <div id="editorSlideList" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                    <p data-i18n="editorHint">Wskazówka: Kliknij dowolne pytanie, aby edytować jego treść, warianty odpowiedzi, poprawną odpowiedź lub notatkę historyczną.</p>
+                </div>
+            </div>
+
+            <!-- Active Slide Form Editor -->
+            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                <div id="editorFormContainer"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- QR Code & Join Instructions Modal -->
+    <div id="qrModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 items-center justify-center p-3 sm:p-4 overflow-y-auto hidden">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 relative my-auto">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+            
+            <div class="text-center">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs mb-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="webrtcModalStatus">Pokój Live aktywny (0 połączonych urządzeń)</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900 mb-1" data-i18n="qrModalTitle">Dołącz do głosowania na żywo</h3>
+                <p id="qrModalSubtitle" class="text-xs text-slate-500 mb-4">Zeskanuj prawdziwy kod QR aparatem w telefonie lub otwórz link uczestnika.</p>
+            </div>
+
+            <!-- Warning / Hosting Setup when opened inside private Gemini Sandbox Preview -->
+            <div id="sandboxNoticeBox" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-left">
+                <div class="flex items-start gap-2.5">
+                    <span class="text-lg leading-none mt-0.5">💡</span>
+                    <div class="text-xs text-amber-950 space-y-1.5 leading-relaxed">
+                        <p class="font-extrabold text-amber-900">Dlaczego telefon nie może wejść bezpośrednio w podgląd edytora?</p>
+                        <p>Aktualnie uruchamiasz grę wewnątrz prywatnego okna podglądu (sandbox), do którego zewnętrzne telefony nie mają dostępu. Aby uczestnicy zeskanowali kod QR na własnych smartfonach przez Wi-Fi / LTE:</p>
+                        <ol class="list-decimal list-inside font-medium space-y-1 text-amber-900">
+                            <li>Kliknij poniżej <strong>„⬇ Pobierz plik gry (index.html)”</strong>.</li>
+                            <li>Przeciągnij pobrany plik na darmową stronę <strong class="underline">app.netlify.com/drop</strong> (zajmuje to 10 sekund) lub wrzuć na dowolny serwer WWW.</li>
+                            <li>Otwórz otrzymany publiczny link `https://...` na swoim komputerze (albo wklej go w pole poniżej) — kod QR stanie się aktywny dla wszystkich telefonów!</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main QR + PIN Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mb-4">
+                <!-- Dynamic Real Scannable QR Canvas -->
+                <div class="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div id="qrcodeContainer" class="p-3 bg-white rounded-xl border border-slate-200 shadow-sm flex items-center justify-center min-w-[176px] min-h-[176px]" title="https://1117520827-atari-embeds.googleusercontent.com/embeds/ce54a24f4a92db1444480df30308e955/inner-frame-minified.html?room=432020&amp;mode=participant"></div>
+                    <span id="qrEncodedUrlPreview" class="mt-2 text-[10px] text-slate-400 font-mono truncate max-w-[200px]">https://1117520827-atari-embeds.googleusercontent.com/embeds/ce54a24f4a92db1444480df30308e955/inner-frame-minified.html?room=432020&amp;mode=participant</span>
+                </div>
+
+                <!-- Room PIN & Quick Actions -->
+                <div class="flex flex-col justify-between gap-3">
+                    <div class="bg-slate-100 rounded-2xl p-4 text-center border border-slate-200/80">
+                        <div class="text-[11px] text-slate-500 uppercase font-bold tracking-wider mb-1" data-i18n="accessCodeLabel">Kod PIN pokoju</div>
+                        <div id="modalRoomCodeDisplay" class="text-3xl font-mono font-black text-blue-600 tracking-widest">432 020</div>
+                        <button onclick="regenerateRoomCode()" class="mt-1.5 text-[11px] font-semibold text-slate-500 hover:text-blue-600 underline">
+                            Wygeneruj nowy kod PIN
+                        </button>
+                    </div>
+
+                    <button onclick="copyParticipantLink()" class="w-full py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                        <span>🔗</span>
+                        <span>Kopiuj link dla uczestników</span>
+                    </button>
+
+                    <button onclick="openLocalParticipantTab()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                        <span>📱</span>
+                        <span>Testuj jako uczestnik (obok)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Public URL Config & 1-Click HTML Download -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 mb-4 space-y-2.5">
+                <div>
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                        Publiczny adres URL gry (automatyczny po wrzuceniu na hosting lub wklej własny):
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="url" id="customPublicUrlInput" placeholder="np. https://menti-msi.netlify.app" oninput="updateCustomPublicUrl(this.value)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <button onclick="downloadStandaloneHtml()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition whitespace-nowrap shadow-sm flex items-center gap-1.5" title="Pobierz gotowy plik HTML do wrzucenia na Netlify Drop lub serwer">
+                            <span>⬇</span>
+                            <span>Pobierz plik gry (.html)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="closeQrModal()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+                Gotowe
+            </button>
+        </div>
+    </div>
+
+    <!-- Nickname Change Modal -->
+    <div id="nicknameModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1" data-i18n="nickModalTitle">Twój pseudonim w quizie</h3>
+            <p class="text-xs text-slate-500 mb-4" data-i18n="nickModalDesc">Pod tym imieniem pojawisz się na tablicy wyników Mentimeter.</p>
+            <input type="text" id="nicknameInput" maxlength="18" placeholder="np. Kasia MSI" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeNicknameModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Anuluj</button>
+                <button onclick="saveNickname()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Zapisz</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="resetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2" data-i18n="resetModalTitle">Zresetować głosy i punkty?</h3>
+            <p class="text-xs text-slate-500 mb-5" data-i18n="resetModalDesc">Wszystkie oddane głosy oraz ranking graczy zostaną wyzerowane, a pytania pozostaną bez zmian.</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold" data-i18n="cancelBtn">Anuluj</button>
+                <button onclick="confirmResetSession()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold" data-i18n="resetConfirmBtn">Tak, resetuj</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2">
+            <span id="toastIcon">✨</span>
+            <span id="toastMessage">Skopiowano!</span>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. I18N TRANSLATIONS & COLOR PALETTE
+           ========================================================================= */
+        const i18n = {
+            pl: {
+                modePresenter: "Prezentacja",
+                modeSplit: "Prezentacja + Telefon",
+                modeParticipant: "Uczestnik",
+                modeEditor: "Edytor",
+                joinAt: "Dołącz:",
+                useCode: "kod PIN:",
+                barsLayout: "Słupki",
+                horizLayout: "Poziomo",
+                votesLabel: "głosów",
+                prevBtn: "Wstecz",
+                nextBtn: "Następne",
+                leaderboardBtn: "Ranking końcowy 🏆",
+                restartQuizBtn: "Od początku ↺",
+                hideResults: "Ukryj wyniki",
+                showResults: "Pokaż wyniki",
+                closeVoting: "Zamknij głosowanie",
+                openVoting: "Otwórz głosowanie",
+                showAnswer: "Pokaż odpowiedź",
+                hideAnswer: "Ukryj odpowiedź",
+                simulateVotes: "+10 głosów (Demo)",
+                slidesListTitle: "Slajdy prezentacji",
+                addSlideBtn: "Nowe pytanie",
+                editorHint: "Wskazówka: Kliknij dowolne pytanie, aby edytować jego treść, warianty odpowiedzi, poprawną odpowiedź lub notatkę historyczną.",
+                qrModalTitle: "Dołącz do głosowania na żywo",
+                accessCodeLabel: "Kod PIN pokoju",
+                nickModalTitle: "Twój pseudonim w quizie",
+                nickModalDesc: "Pod tym imieniem pojawisz się na tablicy wyników Mentimeter.",
+                resetModalTitle: "Zresetować głosy i punkty?",
+                resetModalDesc: "Wszystkie oddane głosy oraz ranking graczy zostaną wyzerowane, a pytania pozostaną bez zmian.",
+                cancelBtn: "Anuluj",
+                resetConfirmBtn: "Tak, resetuj",
+                votingClosedTag: "Głosowanie zamknięte",
+                resultsHiddenMsg: "Wyniki są aktualnie ukryte przez prowadzącego",
+                resultsHiddenSub: "Głosy cały czas spływają na żywo — kliknij „Pokaż wyniki”, aby odsłonić wykres!",
+                historicalFactTitle: "Kontekst historyczny Motorola Solutions",
+                leaderboardTitle: "Tablica Wyników (Leaderboard)",
+                leaderboardSubtitle: "Podsumowanie punktów za poprawność i szybkość odpowiedzi",
+                votingClosedMobile: "Głosowanie na to pytanie zostało zamknięte przez prowadzącego.",
+                pickAnswerPrompt: "Wybierz jedną poprawną odpowiedź:",
+                voteSubmittedTitle: "Twój głos został zapisany!",
+                waitingForNextSlide: "Spójrz na główny ekran prezentacji i poczekaj na odsłonięcie odpowiedzi.",
+                correctFeedback: "Świetnie! Poprawna odpowiedź!",
+                wrongFeedback: "Tym razem inna odpowiedź była poprawna."
+            },
+            en: {
+                modePresenter: "Presenter",
+                modeSplit: "Presenter + Phone",
+                modeParticipant: "Participant",
+                modeEditor: "Editor",
+                joinAt: "Join:",
+                useCode: "PIN code:",
+                barsLayout: "Columns",
+                horizLayout: "Horizontal",
+                votesLabel: "votes",
+                prevBtn: "Previous",
+                nextBtn: "Next",
+                leaderboardBtn: "Final Leaderboard 🏆",
+                restartQuizBtn: "Restart ↺",
+                hideResults: "Hide results",
+                showResults: "Show results",
+                closeVoting: "Close voting",
+                openVoting: "Open voting",
+                showAnswer: "Show answer",
+                hideAnswer: "Hide answer",
+                simulateVotes: "+10 votes (Demo)",
+                slidesListTitle: "Presentation Slides",
+                addSlideBtn: "Add question",
+                editorHint: "Tip: Click any question to edit its text, answer choices, correct option, or historical trivia.",
+                qrModalTitle: "Join Live Voting",
+                accessCodeLabel: "Room PIN Code",
+                nickModalTitle: "Your Quiz Nickname",
+                nickModalDesc: "This name will appear on the Mentimeter leaderboard.",
+                resetModalTitle: "Reset votes & scores?",
+                resetModalDesc: "All submitted votes and leaderboard scores will be cleared while keeping your questions.",
+                cancelBtn: "Cancel",
+                resetConfirmBtn: "Yes, reset",
+                votingClosedTag: "Voting closed",
+                resultsHiddenMsg: "Results are currently hidden by presenter",
+                resultsHiddenSub: "Votes are being collected in real time — click 'Show results' to reveal the chart!",
+                historicalFactTitle: "Motorola Solutions Historical Context",
+                leaderboardTitle: "Final Quiz Leaderboard",
+                leaderboardSubtitle: "Combined points for accuracy and speed",
+                votingClosedMobile: "Voting for this slide is currently closed.",
+                pickAnswerPrompt: "Select one answer below:",
+                voteSubmittedTitle: "Your vote is in!",
+                waitingForNextSlide: "Look at the main screen and wait for the presenter to reveal the answer.",
+                correctFeedback: "Awesome! That's the right answer!",
+                wrongFeedback: "Nice try! Another option was correct."
+            }
+        };
+
+        /* Mentimeter vibrant bar colors */
+        const BAR_PALETTE = [
+            { hex: "#3b82f6", bg: "bg-blue-500", light: "bg-blue-50", text: "text-blue-700", border: "border-blue-300", label: "A" },
+            { hex: "#ec4899", bg: "bg-pink-500", light: "bg-pink-50", text: "text-pink-700", border: "border-pink-300", label: "B" },
+            { hex: "#10b981", bg: "bg-emerald-500", light: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-300", label: "C" },
+            { hex: "#f59e0b", bg: "bg-amber-500", light: "bg-amber-50", text: "text-amber-700", border: "border-amber-300", label: "D" }
+        ];
+
+        /* =========================================================================
+           2. DEFAULT MOTOROLA SOLUTIONS QUIZ QUESTIONS
+           ========================================================================= */
+        function getDefaultSlides() {
+            return [
+                {
+                    id: "q1",
+                    question: "When was Motorola founded?",
+                    options: [
+                        "1918",
+                        "1928",
+                        "1938",
+                        "1947"
+                    ],
+                    correctIndex: 1,
+                    votes: [0, 0, 0, 0],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "Founded on September 25, 1928 in Chicago by brothers Paul and Joseph Galvin as Galvin Manufacturing Corporation (officially renamed Motorola, Inc. in 1947)."
+                },
+                {
+                    id: "q2",
+                    question: "Since when has MSI been in Poland?",
+                    options: [
+                        "1989",
+                        "1993",
+                        "2001",
+                        "2006"
+                    ],
+                    correctIndex: 1,
+                    votes: [0, 0, 0, 0],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "Motorola began operations in Poland in 1993 (celebrating 30+ years in Poland), and established its flagship R&D and Software Engineering Center in Kraków in 1998."
+                },
+                {
+                    id: "q3",
+                    question: "What was our first product?",
+                    options: [
+                        "Car radio (Motorola 5T71)",
+                        "Battery eliminator",
+                        "Handie-Talkie two-way radio",
+                        "DynaTAC 8000X mobile phone"
+                    ],
+                    correctIndex: 1,
+                    votes: [0, 0, 0, 0],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "In 1928, Galvin Manufacturing's very first product was a 'battery eliminator' — a power converter allowing battery-powered home radios to run on standard household electricity."
+                },
+                {
+                    id: "q4",
+                    question: "What happened in 2011 in the context of the company's development?",
+                    options: [
+                        "Motorola, Inc. split into Motorola Solutions & Motorola Mobility",
+                        "Launch of the first commercial handheld cellular phone",
+                        "Official name change from Galvin Manufacturing to Motorola",
+                        "Acquisition of Pelco & Avigilon video security platforms"
+                    ],
+                    correctIndex: 0,
+                    votes: [0, 0, 0, 0],
+                    revealed: false,
+                    resultsHidden: false,
+                    votingLocked: false,
+                    explanation: "On January 4, 2011, Motorola, Inc. separated into two independent public companies: Motorola Solutions (NYSE: MSI, mission-critical communications & enterprise) and Motorola Mobility (consumer mobile devices)."
+                }
+            ];
+        }
+
+        /* =========================================================================
+           3. APPLICATION STATE, REAL WEBRTC (PEERJS) & MULTI-TAB SYNC
+           ========================================================================= */
+        const STORAGE_KEY = "menti_msi_state_v2";
+        const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("menti_msi_live_channel") : null;
+
+        function generateSixDigitPin() {
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
+
+        function formatPin(pin) {
+            const clean = String(pin || "").replace(/\D/g, "");
+            return clean.length === 6 ? `${clean.slice(0, 3)} ${clean.slice(3)}` : clean;
+        }
+
+        let appState = {
+            lang: "pl",
+            mode: window.innerWidth >= 1024 ? "split" : "presenter", // 'presenter' | 'split' | 'participant' | 'editor'
+            isDedicatedParticipantUrl: false,
+            roomCode: generateSixDigitPin(),
+            customPublicUrl: "",
+            chartLayout: "vertical",
+            currentSlideIndex: 0,
+            editorSelectedIndex: 0,
+            slides: getDefaultSlides(),
+            leaderboard: []
+        };
+
+        // Local participant state (on phone or split-screen simulator)
+        let localPlayer = {
+            id: "p_" + Math.random().toString(36).slice(2, 10),
+            name: "",
+            joined: false,
+            joinedRoom: "",
+            score: 0,
+            answers: {} // { slideId: { optionIndex, pointsAwarded } }
+        };
+
+        // PeerJS WebRTC Networking State
+        let peerInstance = null;
+        let hostConnections = new Map(); // peerId -> { conn, playerId, name }
+        let clientHostConn = null;       // PeerJS DataConnection when running on a participant's phone
+        let clientConnStatus = "idle";   // 'idle' | 'connecting' | 'connected' | 'error'
+
+        // Countdown timer state
+        let timerInterval = null;
+        let timerSeconds = 25;
+        let timerRunning = false;
+
+        function isSandboxedEnvironment() {
+            const proto = window.location.protocol;
+            const host = window.location.hostname || "";
+            if (proto === "about:" || proto === "blob:" || proto === "file:" || proto === "data:") return true;
+            if (!host || host.includes("usercontent.goog") || (host.includes("localhost") && window.frameElement)) return true;
+            return false;
+        }
+
+        function getEffectiveBaseUrl() {
+            const custom = (appState.customPublicUrl || "").trim();
+            if (custom && /^https?:\/\//i.test(custom)) {
+                return custom.split("?")[0].split("#")[0];
+            }
+            if (!isSandboxedEnvironment()) {
+                return window.location.origin + window.location.pathname;
+            }
+            return "";
+        }
+
+        function getParticipantJoinUrl() {
+            const base = getEffectiveBaseUrl();
+            const cleanPin = String(appState.roomCode).replace(/\D/g, "");
+            if (base) {
+                const sep = base.includes("?") ? "&" : "?";
+                return `${base}${sep}room=${cleanPin}&mode=participant`;
+            }
+            return `https://app.netlify.com/drop#kod-pin-${cleanPin}`;
+        }
+
+        /* Load saved state if available */
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+                        appState.slides = parsed.slides;
+                        appState.currentSlideIndex = Math.min(parsed.currentSlideIndex || 0, parsed.slides.length);
+                        appState.leaderboard = Array.isArray(parsed.leaderboard) ? parsed.leaderboard : [];
+                        appState.chartLayout = parsed.chartLayout || "vertical";
+                        if (parsed.roomCode) appState.roomCode = parsed.roomCode;
+                        if (parsed.customPublicUrl) appState.customPublicUrl = parsed.customPublicUrl;
+                    }
+                }
+                const savedPlayer = sessionStorage.getItem("menti_msi_player_v2");
+                if (savedPlayer) {
+                    localPlayer = { ...localPlayer, ...JSON.parse(savedPlayer) };
+                }
+            } catch (e) {
+                console.warn("State load fallback:", e);
+            }
+        }
+
+        function getSyncPayload() {
+            return {
+                roomCode: appState.roomCode,
+                slides: appState.slides,
+                currentSlideIndex: appState.currentSlideIndex,
+                leaderboard: appState.leaderboard,
+                chartLayout: appState.chartLayout,
+                timerRunning,
+                timerSeconds
+            };
+        }
+
+        function persistAndBroadcast() {
+            try {
+                const payload = getSyncPayload();
+                if (!appState.isDedicatedParticipantUrl) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        ...payload,
+                        customPublicUrl: appState.customPublicUrl
+                    }));
+                }
+                sessionStorage.setItem("menti_msi_player_v2", JSON.stringify(localPlayer));
+
+                if (syncChannel && !appState.isDedicatedParticipantUrl) {
+                    syncChannel.postMessage({ type: "STATE_SYNC", payload });
+                }
+
+                // Broadcast over WebRTC to all connected mobile phones
+                if (hostConnections.size > 0) {
+                    hostConnections.forEach(({ conn }) => {
+                        if (conn && conn.open) {
+                            conn.send({ type: "STATE_SYNC", payload });
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn("Storage sync warning:", e);
+            }
+        }
+
+        /* Local Multi-Tab Sync Fallback */
+        if (syncChannel) {
+            syncChannel.onmessage = (event) => {
+                if (!event.data) return;
+                if (event.data.type === "STATE_SYNC") {
+                    const incoming = event.data.payload;
+                    appState.slides = incoming.slides;
+                    appState.currentSlideIndex = incoming.currentSlideIndex;
+                    appState.leaderboard = incoming.leaderboard;
+                    appState.chartLayout = incoming.chartLayout;
+                    if (incoming.roomCode) appState.roomCode = incoming.roomCode;
+                    renderAll();
+                } else if (event.data.type === "REACTION") {
+                    spawnFloatingEmoji(event.data.emoji);
+                } else if (event.data.type === "LOCAL_TAB_VOTE" && !appState.isDedicatedParticipantUrl) {
+                    handleIncomingPlayerVote(event.data.voteData);
+                } else if (event.data.type === "LOCAL_TAB_JOIN" && !appState.isDedicatedParticipantUrl) {
+                    registerPlayerOnLeaderboard(event.data.playerId, event.data.name);
+                }
+            };
+        }
+
+        /* =========================================================================
+           3B. WEBRTC LIVE HOST & PARTICIPANT NETWORKING (PEERJS)
+           ========================================================================= */
+        function initPresenterPeerHost() {
+            if (typeof Peer === "undefined" || appState.isDedicatedParticipantUrl) return;
+
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (e) {}
+                peerInstance = null;
+            }
+            hostConnections.clear();
+
+            const cleanPin = String(appState.roomCode).replace(/\D/g, "");
+            const hostPeerId = `mentimsi-room-${cleanPin}`;
+
+            try {
+                peerInstance = new Peer(hostPeerId);
+
+                peerInstance.on("open", () => {
+                    updateNetworkBadges(true);
+                });
+
+                peerInstance.on("connection", (conn) => {
+                    conn.on("open", () => {
+                        hostConnections.set(conn.peer, { conn, name: "Uczestnik" });
+                        updateNetworkBadges(true);
+                        conn.send({ type: "STATE_SYNC", payload: getSyncPayload() });
+                    });
+
+                    conn.on("data", (msg) => {
+                        if (!msg || typeof msg !== "object") return;
+                        if (msg.type === "PLAYER_JOIN") {
+                            hostConnections.set(conn.peer, { conn, playerId: msg.playerId, name: msg.name });
+                            registerPlayerOnLeaderboard(msg.playerId, msg.name);
+                            updateNetworkBadges(true);
+                            showToast("👋", `${msg.name} dołączył(a) do gry!`);
+                        } else if (msg.type === "PLAYER_VOTE") {
+                            handleIncomingPlayerVote(msg);
+                        } else if (msg.type === "REACTION") {
+                            spawnFloatingEmoji(msg.emoji);
+                        }
+                    });
+
+                    conn.on("close", () => {
+                        hostConnections.delete(conn.peer);
+                        updateNetworkBadges(true);
+                    });
+                });
+
+                peerInstance.on("error", (err) => {
+                    if (err && err.type === "unavailable-id") {
+                        appState.roomCode = generateSixDigitPin();
+                        persistAndBroadcast();
+                        initPresenterPeerHost();
+                    } else {
+                        console.warn("PeerJS host notice:", err);
+                    }
+                });
+            } catch (err) {
+                console.warn("PeerJS init error:", err);
+            }
+        }
+
+        function connectParticipantToRemoteHost(pinCode, nickname) {
+            const cleanPin = String(pinCode || "").replace(/\D/g, "");
+            if (cleanPin.length !== 6) {
+                showToast("⚠️", "Wpisz 6-cyfrowy kod PIN z ekranu prezentacji.");
+                return;
+            }
+
+            // Joining inside Split View on the same presenter page
+            if (!appState.isDedicatedParticipantUrl && cleanPin === String(appState.roomCode).replace(/\D/g, "")) {
+                localPlayer.name = nickname;
+                localPlayer.joined = true;
+                localPlayer.joinedRoom = cleanPin;
+                registerPlayerOnLeaderboard(localPlayer.id, nickname);
+                renderAll();
+                showToast("🎉", `Dołączono jako ${nickname}!`);
+                return;
+            }
+
+            if (typeof Peer === "undefined") {
+                localPlayer.name = nickname;
+                localPlayer.joined = true;
+                localPlayer.joinedRoom = cleanPin;
+                if (syncChannel) {
+                    syncChannel.postMessage({ type: "LOCAL_TAB_JOIN", playerId: localPlayer.id, name: nickname });
+                }
+                renderAll();
+                return;
+            }
+
+            clientConnStatus = "connecting";
+            renderParticipant();
+
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (e) {}
+            }
+
+            peerInstance = new Peer();
+            peerInstance.on("open", () => {
+                const targetHostId = `mentimsi-room-${cleanPin}`;
+                const conn = peerInstance.connect(targetHostId, { reliable: true });
+                clientHostConn = conn;
+
+                const timeoutId = setTimeout(() => {
+                    if (clientConnStatus === "connecting") {
+                        clientConnStatus = "error";
+                        renderParticipant();
+                        showToast("⚠️", "Nie znaleziono pokoju o tym kodzie PIN. Sprawdź kod na ekranie prowadzącego.");
+                    }
+                }, 7000);
+
+                conn.on("open", () => {
+                    clearTimeout(timeoutId);
+                    clientConnStatus = "connected";
+                    localPlayer.name = nickname;
+                    localPlayer.joined = true;
+                    localPlayer.joinedRoom = cleanPin;
+                    sessionStorage.setItem("menti_msi_player_v2", JSON.stringify(localPlayer));
+
+                    conn.send({
+                        type: "PLAYER_JOIN",
+                        playerId: localPlayer.id,
+                        name: nickname
+                    });
+                    renderParticipant();
+                    showToast("🎉", "Połączono z prezentacją na żywo!");
+                });
+
+                conn.on("data", (msg) => {
+                    if (msg && msg.type === "STATE_SYNC") {
+                        const incoming = msg.payload;
+                        appState.slides = incoming.slides;
+                        appState.currentSlideIndex = incoming.currentSlideIndex;
+                        appState.leaderboard = incoming.leaderboard;
+                        appState.roomCode = incoming.roomCode;
+                        timerRunning = !!incoming.timerRunning;
+                        timerSeconds = incoming.timerSeconds || 25;
+                        renderParticipant();
+                    }
+                });
+
+                conn.on("close", () => {
+                    clientConnStatus = "error";
+                    renderParticipant();
+                });
+            });
+
+            peerInstance.on("error", () => {
+                clientConnStatus = "error";
+                renderParticipant();
+                showToast("⚠️", "Błąd połączenia z pokojem PIN. Sprawdź kod i połączenie z internetem.");
+            });
+        }
+
+        function registerPlayerOnLeaderboard(playerId, name) {
+            const existing = appState.leaderboard.find(p => p.id === playerId || p.name === name);
+            if (!existing) {
+                appState.leaderboard.push({ id: playerId, name, score: 0, isBot: false });
+            } else {
+                existing.name = name;
+            }
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        function handleIncomingPlayerVote(voteData) {
+            const slide = appState.slides.find(s => s.id === voteData.slideId);
+            if (!slide || slide.votingLocked) return;
+
+            slide.votes[voteData.optionIndex] = (slide.votes[voteData.optionIndex] || 0) + 1;
+
+            let playerEntry = appState.leaderboard.find(p => p.id === voteData.playerId || p.name === voteData.name);
+            if (!playerEntry) {
+                playerEntry = { id: voteData.playerId, name: voteData.name, score: 0, isBot: false };
+                appState.leaderboard.push(playerEntry);
+            }
+            playerEntry.score += (voteData.pointsAwarded || 0);
+
+            spawnFloatingEmoji("👍");
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        function updateNetworkBadges(isOnline) {
+            const formattedPin = formatPin(appState.roomCode);
+            const bannerPin = document.getElementById("bannerRoomCode");
+            if (bannerPin) bannerPin.textContent = formattedPin;
+
+            const modalPin = document.getElementById("modalRoomCodeDisplay");
+            if (modalPin) modalPin.textContent = formattedPin;
+
+            const peersBadge = document.getElementById("connectedPeersBadge");
+            const localJoinedCount = (!appState.isDedicatedParticipantUrl && localPlayer.joined) ? 1 : 0;
+            const totalConnected = hostConnections.size + localJoinedCount;
+            if (peersBadge) {
+                peersBadge.textContent = `📱 ${totalConnected} online`;
+            }
+
+            const baseUrl = getEffectiveBaseUrl();
+            const bannerUrl = document.getElementById("joinBannerUrl");
+            if (bannerUrl) {
+                if (baseUrl) {
+                    bannerUrl.textContent = baseUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+                } else {
+                    bannerUrl.textContent = appState.lang === "pl" ? "Kliknij „QR / Jak dołączyć?”" : "Click 'QR / How to join'";
+                }
+            }
+
+            const statusEl = document.getElementById("webrtcModalStatus");
+            if (statusEl) {
+                statusEl.textContent = isOnline
+                    ? `Pokój Live aktywny (${totalConnected} połączonych urządzeń)`
+                    : "Łączenie z serwerem pokoju...";
+            }
+        }
+
+        function regenerateRoomCode() {
+            appState.roomCode = generateSixDigitPin();
+            localPlayer.joined = false;
+            persistAndBroadcast();
+            initPresenterPeerHost();
+            renderQrCodeInModal();
+            renderAll();
+            showToast("🔑", `Nowy kod PIN: ${formatPin(appState.roomCode)}`);
+        }
+
+        /* =========================================================================
+           4. WORKSPACE MODE & LANGUAGE CONTROLS
+           ========================================================================= */
+        function setWorkspaceMode(mode) {
+            appState.mode = mode;
+
+            // Update active button styles
+            document.querySelectorAll(".mode-tab").forEach(btn => {
+                btn.classList.remove("bg-white", "text-blue-600", "shadow-sm");
+                btn.classList.add("text-slate-600", "hover:text-slate-900");
+            });
+            const activeTab = document.getElementById(`tab-${mode}`);
+            if (activeTab) {
+                activeTab.classList.add("bg-white", "text-blue-600", "shadow-sm");
+                activeTab.classList.remove("text-slate-600");
+            }
+
+            const liveWorkspace = document.getElementById("liveWorkspace");
+            const editorWorkspace = document.getElementById("editorWorkspace");
+            const presenterCol = document.getElementById("presenterCol");
+            const participantCol = document.getElementById("participantCol");
+
+            if (mode === "editor") {
+                liveWorkspace.classList.add("hidden");
+                editorWorkspace.classList.remove("hidden");
+                renderEditor();
+            } else {
+                editorWorkspace.classList.add("hidden");
+                liveWorkspace.classList.remove("hidden");
+
+                if (mode === "presenter") {
+                    presenterCol.className = "lg:col-span-12 flex flex-col gap-4";
+                    participantCol.className = "hidden";
+                } else if (mode === "split") {
+                    presenterCol.className = "lg:col-span-8 flex flex-col gap-4";
+                    participantCol.className = "lg:col-span-4 flex flex-col items-center justify-start";
+                } else if (mode === "participant") {
+                    presenterCol.className = "hidden";
+                    participantCol.className = "lg:col-span-12 flex flex-col items-center justify-center py-2";
+                }
+                renderAll();
+            }
+        }
+
+        function toggleLanguage() {
+            appState.lang = appState.lang === "pl" ? "en" : "pl";
+            document.getElementById("langLabel").textContent = appState.lang.toUpperCase();
+            applyTranslations();
+            renderAll();
+            if (appState.mode === "editor") renderEditor();
+        }
+
+        function t(key) {
+            return (i18n[appState.lang] && i18n[appState.lang][key]) || key;
+        }
+
+        function applyTranslations() {
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (i18n[appState.lang][key]) {
+                    el.textContent = i18n[appState.lang][key];
+                }
+            });
+        }
+
+        /* =========================================================================
+           5. PRESENTER RENDERING (BAR CHARTS, REVEAL & LEADERBOARD)
+           ========================================================================= */
+        function renderPresenter() {
+            const container = document.getElementById("presenterSlideBody");
+            const counterBadge = document.getElementById("slideCounterBadge");
+            const totalVotesBadge = document.getElementById("totalVotesBadge");
+            const prevBtn = document.getElementById("prevSlideBtn");
+            const nextBtnText = document.getElementById("nextSlideBtnText");
+
+            const isLeaderboardSlide = appState.currentSlideIndex >= appState.slides.length;
+
+            prevBtn.disabled = appState.currentSlideIndex === 0;
+
+            // Update action buttons visibility on Leaderboard vs Question slide
+            const quizControlIds = ["hideResultsBtn", "lockVotingBtn", "revealAnswerBtn", "simulateCrowdBtn"];
+            quizControlIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = isLeaderboardSlide ? "none" : "inline-flex";
+            });
+
+            if (isLeaderboardSlide) {
+                counterBadge.textContent = "🏆 Final";
+                nextBtnText.textContent = t("restartQuizBtn");
+                const allVotesSum = appState.slides.reduce((acc, s) => acc + s.votes.reduce((a, b) => a + b, 0), 0);
+                totalVotesBadge.textContent = allVotesSum;
+                renderLeaderboardSlide(container);
+                return;
+            }
+
+            const slide = appState.slides[appState.currentSlideIndex];
+            const totalVotes = slide.votes.reduce((a, b) => a + b, 0);
+            const maxVote = Math.max(...slide.votes, 1);
+
+            counterBadge.textContent = `${appState.currentSlideIndex + 1} / ${appState.slides.length}`;
+            totalVotesBadge.textContent = totalVotes;
+
+            // Update Next button label
+            if (appState.currentSlideIndex === appState.slides.length - 1) {
+                nextBtnText.textContent = t("leaderboardBtn");
+            } else {
+                nextBtnText.textContent = t("nextBtn");
+            }
+
+            // Update bottom toolbar button labels according to slide state
+            document.getElementById("hideResultsText").textContent = slide.resultsHidden ? t("showResults") : t("hideResults");
+            document.getElementById("lockVotingText").textContent = slide.votingLocked ? t("openVoting") : t("closeVoting");
+            document.getElementById("revealAnswerText").textContent = slide.revealed ? t("hideAnswer") : t("showAnswer");
+            document.getElementById("chartLayoutText").textContent = appState.chartLayout === "vertical" ? t("barsLayout") : t("horizLayout");
+
+            // Status tags
+            const lockedBadgeHtml = slide.votingLocked
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">🔒 ${t("votingClosedTag")}</span>`
+                : "";
+
+            // Question Heading
+            let html = `
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">Question ${appState.currentSlideIndex + 1}</span>
+                        ${lockedBadgeHtml}
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl xl:text-4xl font-black text-slate-900 tracking-tight leading-snug">
+                        ${escapeHtml(slide.question)}
+                    </h1>
+                </div>
+            `;
+
+            // Chart Section (or Hidden Results Curtain)
+            if (slide.resultsHidden && !slide.revealed) {
+                html += `
+                    <div class="my-auto py-12 flex flex-col items-center justify-center text-center bg-slate-50/90 rounded-3xl border-2 border-dashed border-slate-200">
+                        <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3 text-2xl animate-bounce">
+                            📊
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-800 mb-1">${t("resultsHiddenMsg")}</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-md">${t("resultsHiddenSub")}</p>
+                    </div>
+                `;
+            } else if (appState.chartLayout === "vertical") {
+                // MENTIMETER SIGNATURE VERTICAL COLUMN CHART
+                const colsClass = slide.options.length === 2 ? "grid-cols-2 max-w-xl mx-auto"
+                                : slide.options.length === 3 ? "grid-cols-3 max-w-3xl mx-auto"
+                                : "grid-cols-2 sm:grid-cols-4";
+
+                html += `<div class="grid ${colsClass} gap-4 sm:gap-6 items-end pt-8 pb-2 flex-1 min-h-[250px]">`;
+
+                slide.options.forEach((opt, idx) => {
+                    const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
+                    const count = slide.votes[idx] || 0;
+                    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                    // Height scaled cleanly between 10px (when 0 votes) and 190px (max vote)
+                    const barPxHeight = count === 0 ? 10 : Math.max(24, Math.round((count / maxVote) * 185));
+
+                    const isCorrect = idx === slide.correctIndex;
+                    const dimmedClass = slide.revealed && !isCorrect ? "opacity-35 grayscale-[35%]" : "opacity-100";
+                    const highlightRing = slide.revealed && isCorrect ? "ring-4 ring-emerald-500/40 shadow-lg shadow-emerald-500/20" : "";
+
+                    html += `
+                        <div class="flex flex-col items-center justify-end h-full group ${dimmedClass} transition-all duration-500">
+                            <!-- Vote Count & Percentage Above Bar -->
+                            <div class="mb-2 flex flex-col items-center">
+                                ${slide.revealed && isCorrect ? `<span class="mb-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold shadow-sm">✓ Correct</span>` : ""}
+                                <span class="text-xl sm:text-2xl font-black text-slate-900 leading-none">${count}</span>
+                                <span class="text-[11px] font-bold text-slate-400 mt-0.5">${pct}%</span>
+                            </div>
+
+                            <!-- Animated Bar -->
+                            <div class="w-full max-w-[115px] rounded-t-2xl rounded-b-lg menti-bar ${palette.bg} ${highlightRing} relative"
+                                 style="height: ${barPxHeight}px;">
+                            </div>
+
+                            <!-- Option Label Below Bar -->
+                            <div class="mt-3 w-full text-center px-1">
+                                <div class="inline-flex items-center justify-center w-6 h-6 rounded-full ${palette.light} ${palette.text} text-xs font-extrabold mb-1">
+                                    ${palette.label}
+                                </div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 leading-snug line-clamp-3">
+                                    ${escapeHtml(opt)}
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+            } else {
+                // HORIZONTAL BAR CHART MODE
+                html += `<div class="space-y-3.5 my-auto py-4">`;
+                slide.options.forEach((opt, idx) => {
+                    const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
+                    const count = slide.votes[idx] || 0;
+                    const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                    const widthPct = count === 0 ? 2 : Math.max(5, Math.round((count / maxVote) * 100));
+                    const isCorrect = idx === slide.correctIndex;
+                    const dimmedClass = slide.revealed && !isCorrect ? "opacity-40" : "opacity-100";
+
+                    html += `
+                        <div class="${dimmedClass} transition-all duration-500 bg-slate-50 rounded-2xl p-3.5 border ${slide.revealed && isCorrect ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-200/80'}">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-lg ${palette.bg} text-white font-extrabold text-xs flex items-center justify-center">${palette.label}</span>
+                                    <span class="font-bold text-sm text-slate-900">${escapeHtml(opt)}</span>
+                                    ${slide.revealed && isCorrect ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">✓ Correct</span>` : ""}
+                                </div>
+                                <span class="font-extrabold text-sm text-slate-800 whitespace-nowrap">${count} <span class="text-slate-400 font-semibold text-xs">(${pct}%)</span></span>
+                            </div>
+                            <div class="w-full bg-slate-200/70 h-4 rounded-full overflow-hidden">
+                                <div class="h-full ${palette.bg} menti-bar rounded-full" style="width: ${widthPct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            }
+
+            // Historical Context / Trivia Reveal Banner
+            if (slide.revealed && slide.explanation) {
+                html += `
+                    <div class="mt-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3 animate-fadeIn">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+                            ✓
+                        </div>
+                        <div>
+                            <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-0.5">${t("historicalFactTitle")}</div>
+                            <p class="text-xs sm:text-sm text-emerald-950 font-medium leading-relaxed">${escapeHtml(slide.explanation)}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        /* Render Final Mentimeter Quiz Leaderboard Slide */
+        function renderLeaderboardSlide(container) {
+            // Merge localPlayer into leaderboard if joined locally and not already listed
+            const listCopy = [...appState.leaderboard];
+            if (localPlayer.joined && !listCopy.some(p => p.id === localPlayer.id || p.name === localPlayer.name)) {
+                listCopy.push({ id: localPlayer.id, name: localPlayer.name, score: localPlayer.score, isLocal: true });
+            }
+            const combinedPlayers = listCopy
+                .map(p => ({
+                    ...p,
+                    isLocal: p.id === localPlayer.id || (localPlayer.joined && p.name === localPlayer.name)
+                }))
+                .sort((a, b) => b.score - a.score);
+
+            const top3 = combinedPlayers.slice(0, 3);
+            const rest = combinedPlayers.slice(3, 8);
+
+            const questionStatsHtml = appState.slides.map((s, i) => {
+                const sum = s.votes.reduce((a, b) => a + b, 0);
+                const correctVotes = s.votes[s.correctIndex] || 0;
+                const acc = sum > 0 ? Math.round((correctVotes / sum) * 100) : 0;
+                return `
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 flex items-center justify-between gap-2">
+                        <div class="truncate">
+                            <span class="text-[11px] font-extrabold text-blue-600">Q${i + 1}</span>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(s.question)}</p>
+                            <p class="text-[11px] text-emerald-700 font-semibold truncate">✓ ${escapeHtml(s.options[s.correctIndex])}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="text-sm font-black text-slate-900">${acc}%</span>
+                            <span class="block text-[10px] text-slate-400">trafności</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const first = top3[0] || { name: "—", score: 0 };
+            const second = top3[1] || { name: "—", score: 0 };
+            const third = top3[2] || { name: "—", score: 0 };
+
+            container.innerHTML = `
+                <div class="flex flex-col justify-between h-full gap-6">
+                    <div class="text-center">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-2">
+                            🏆 MOTOROLA SOLUTIONS QUIZ CHAMPIONS
+                        </span>
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900">${t("leaderboardTitle")}</h1>
+                        <p class="text-xs sm:text-sm text-slate-500">${t("leaderboardSubtitle")}</p>
+                    </div>
+
+                    <!-- Top 3 Podium -->
+                    <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-xl mx-auto w-full items-end pt-4">
+                        <!-- 2nd Place -->
+                        <div class="flex flex-col items-center">
+                            <span class="text-xs font-bold text-slate-700 truncate max-w-full mb-1">${escapeHtml(second.name)}</span>
+                            <span class="text-xs font-extrabold text-slate-500 mb-2">${second.score} pkt</span>
+                            <div class="w-full h-24 rounded-t-2xl bg-gradient-to-t from-slate-300 to-slate-200 podium-pillar flex items-center justify-center text-2xl font-black text-slate-700 shadow-inner">
+                                2
+                            </div>
+                        </div>
+
+                        <!-- 1st Place -->
+                        <div class="flex flex-col items-center">
+                            <span class="text-xl mb-0.5">👑</span>
+                            <span class="text-xs sm:text-sm font-black text-slate-900 truncate max-w-full mb-0.5">${escapeHtml(first.name)}</span>
+                            <span class="text-xs font-extrabold text-blue-600 mb-2">${first.score} pkt</span>
+                            <div class="w-full h-36 rounded-t-2xl bg-gradient-to-t from-amber-500 to-amber-300 podium-pillar flex items-center justify-center text-3xl font-black text-white shadow-lg shadow-amber-500/25">
+                                1
+                            </div>
+                        </div>
+
+                        <!-- 3rd Place -->
+                        <div class="flex flex-col items-center">
+                            <span class="text-xs font-bold text-slate-700 truncate max-w-full mb-1">${escapeHtml(third.name)}</span>
+                            <span class="text-xs font-extrabold text-slate-500 mb-2">${third.score} pkt</span>
+                            <div class="w-full h-16 rounded-t-2xl bg-gradient-to-t from-orange-300 to-orange-200 podium-pillar flex items-center justify-center text-xl font-black text-orange-900">
+                                3
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rest of Leaderboard + Question Accuracy Summary -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Kolejne miejsca</h4>
+                            ${rest.map((p, idx) => `
+                                <div class="flex items-center justify-between px-3.5 py-2 rounded-xl ${p.isLocal ? 'bg-blue-50 border border-blue-200' : 'bg-slate-50 border border-slate-200/70'} text-xs">
+                                    <span class="font-bold text-slate-800">#${idx + 4} ${escapeHtml(p.name)}</span>
+                                    <span class="font-extrabold text-blue-600">${p.score} pkt</span>
+                                </div>
+                            `).join("")}
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Podsumowanie odpowiedzi</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                ${questionStatsHtml}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =========================================================================
+           6. PARTICIPANT MOBILE SCREEN RENDERING & VOTING
+           ========================================================================= */
+        function renderParticipant() {
+            const body = document.getElementById("participantScreenBody");
+            document.getElementById("playerNameDisplay").textContent = localPlayer.joined ? localPlayer.name : "Gość";
+            document.getElementById("playerScoreDisplay").textContent = `${localPlayer.score} pkt`;
+
+            // STEP 1: JOIN LOBBY SCREEN (Enter 6-digit PIN & Nickname, just like Mentimeter!)
+            if (!localPlayer.joined) {
+                const prefilledPin = localPlayer.joinedRoom || appState.roomCode || "";
+                const isConnecting = clientConnStatus === "connecting";
+
+                body.innerHTML = `
+                    <div class="my-auto py-3">
+                        <div class="text-center mb-5">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black text-2xl flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-500/20">
+                                M
+                            </div>
+                            <h2 class="text-lg font-black text-slate-900">Dołącz do MentiMSI</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Wpisz kod PIN widoczny na ekranie prowadzącego oraz swoje imię.</p>
+                        </div>
+
+                        <form onsubmit="handleParticipantJoinSubmit(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Kod PIN pokoju (6 cyfr)</label>
+                                <input type="text" id="joinPinInput" value="${escapeAttr(formatPin(prefilledPin))}" maxlength="7" required
+                                       placeholder="np. 482 915"
+                                       class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none font-mono font-black text-lg text-center tracking-widest text-blue-600 bg-white"/>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Twój nick / imię</label>
+                                <input type="text" id="joinNicknameInput" value="${escapeAttr(localPlayer.name)}" maxlength="18" required
+                                       placeholder="np. Kasia (Kraków)"
+                                       class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none font-bold text-sm text-slate-900 bg-white"/>
+                            </div>
+
+                            ${clientConnStatus === "error" ? `
+                                <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700 text-center">
+                                    Nie udało się połączyć z tym kodem PIN. Upewnij się, że ekran prezentacji jest otwarty.
+                                </div>
+                            ` : ""}
+
+                            <button type="submit" ${isConnecting ? "disabled" : ""}
+                                    class="w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-extrabold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                                <span>${isConnecting ? "Łączenie z prezentacją..." : "Dołącz do gry 🚀"}</span>
+                            </button>
+                        </form>
+                    </div>
+                `;
+                return;
+            }
+
+            // Final Leaderboard view on mobile
+            if (appState.currentSlideIndex >= appState.slides.length) {
+                const combined = [...appState.leaderboard].sort((a, b) => b.score - a.score);
+                const rankIdx = combined.findIndex(p => p.id === localPlayer.id || p.name === localPlayer.name);
+                const rank = rankIdx >= 0 ? rankIdx + 1 : 1;
+
+                body.innerHTML = `
+                    <div class="my-auto text-center py-6">
+                        <div class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-3 shadow-sm">
+                            🏆
+                        </div>
+                        <h3 class="text-xl font-black text-slate-900 mb-1">Koniec Quizu!</h3>
+                        <p class="text-xs text-slate-500 mb-5">Dziękujemy za wspólne sprawdzenie wiedzy o Motorola Solutions.</p>
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm mb-4">
+                            <div class="text-xs text-slate-400 font-bold uppercase">Twoje miejsce</div>
+                            <div class="text-3xl font-black text-blue-600 my-1">#${rank}</div>
+                            <div class="text-xs font-extrabold text-slate-700">${localPlayer.score} punktów</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide) return;
+
+            const userAnswer = localPlayer.answers[slide.id];
+
+            // Participant has already voted on this slide
+            if (userAnswer !== undefined) {
+                const chosenLabel = slide.options[userAnswer.optionIndex] || "";
+                const isCorrect = userAnswer.optionIndex === slide.correctIndex;
+
+                let feedbackHtml = `
+                    <p class="text-xs text-slate-500 mt-2 leading-relaxed">${t("waitingForNextSlide")}</p>
+                `;
+
+                if (slide.revealed) {
+                    feedbackHtml = isCorrect
+                        ? `<div class="mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                               🎉 ${t("correctFeedback")} (+${userAnswer.pointsAwarded} pkt)
+                           </div>`
+                        : `<div class="mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+                               💡 ${t("wrongFeedback")}<br/>
+                               <span class="text-emerald-700 block mt-1">✓ ${escapeHtml(slide.options[slide.correctIndex])}</span>
+                           </div>`;
+                }
+
+                body.innerHTML = `
+                    <div class="my-auto text-center py-6">
+                        <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl mx-auto mb-3 shadow-sm">
+                            ✓
+                        </div>
+                        <h3 class="text-base font-black text-slate-900">${t("voteSubmittedTitle")}</h3>
+                        <div class="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 shadow-sm">
+                            <span>Twój wybór:</span>
+                            <span class="text-blue-600">${escapeHtml(chosenLabel)}</span>
+                        </div>
+                        ${feedbackHtml}
+                    </div>
+                `;
+                return;
+            }
+
+            // Voting locked before user voted
+            if (slide.votingLocked) {
+                body.innerHTML = `
+                    <div class="my-auto text-center py-8">
+                        <div class="text-3xl mb-2">🔒</div>
+                        <p class="text-xs font-bold text-slate-600">${t("votingClosedMobile")}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Active Voting Buttons on Mobile
+            const optionsButtonsHtml = slide.options.map((opt, idx) => {
+                const palette = BAR_PALETTE[idx % BAR_PALETTE.length];
+                return `
+                    <button onclick="submitParticipantVote(${idx})"
+                            class="w-full text-left p-3.5 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border-2 border-slate-200 hover:border-blue-500 transition-all shadow-sm flex items-center gap-3 group">
+                        <span class="w-8 h-8 rounded-xl ${palette.bg} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                            ${palette.label}
+                        </span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-slate-950 leading-snug">
+                            ${escapeHtml(opt)}
+                        </span>
+                    </button>
+                `;
+            }).join("");
+
+            body.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Slide ${appState.currentSlideIndex + 1} / ${appState.slides.length}</span>
+                        ${timerRunning ? `<span class="text-xs font-black text-amber-600">⏱ ${timerSeconds}s</span>` : ""}
+                    </div>
+                    <h2 class="text-base font-black text-slate-900 leading-snug mb-3">
+                        ${escapeHtml(slide.question)}
+                    </h2>
+                    <p class="text-xs text-slate-500 font-medium mb-3">${t("pickAnswerPrompt")}</p>
+                    <div class="space-y-2.5">
+                        ${optionsButtonsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleParticipantJoinSubmit(e) {
+            e.preventDefault();
+            const pinEl = document.getElementById("joinPinInput");
+            const nickEl = document.getElementById("joinNicknameInput");
+            const pinVal = pinEl ? pinEl.value.replace(/\D/g, "") : "";
+            const nickVal = (nickEl ? nickEl.value.trim() : "") || ("Gracz " + Math.floor(10 + Math.random() * 89));
+            connectParticipantToRemoteHost(pinVal, nickVal);
+        }
+
+        function submitParticipantVote(optionIndex) {
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide || slide.votingLocked || localPlayer.answers[slide.id] !== undefined) return;
+
+            // Calculate Mentimeter-style quiz score (base 850 + speed bonus if timer active)
+            const isCorrect = optionIndex === slide.correctIndex;
+            let pts = 0;
+            if (isCorrect) {
+                const bonus = timerRunning ? Math.round((timerSeconds / 25) * 150) : 100;
+                pts = 850 + bonus;
+                localPlayer.score += pts;
+            }
+
+            localPlayer.answers[slide.id] = {
+                optionIndex,
+                pointsAwarded: pts
+            };
+
+            const votePayload = {
+                type: "PLAYER_VOTE",
+                playerId: localPlayer.id,
+                name: localPlayer.name || "Uczestnik",
+                slideId: slide.id,
+                optionIndex,
+                pointsAwarded: pts
+            };
+
+            // Case A: Connected remotely via WebRTC (real smartphone)
+            if (appState.isDedicatedParticipantUrl && clientHostConn && clientHostConn.open) {
+                clientHostConn.send(votePayload);
+                sessionStorage.setItem("menti_msi_player_v2", JSON.stringify(localPlayer));
+                renderParticipant();
+                return;
+            }
+
+            // Case B: Connected via second browser tab (BroadcastChannel)
+            if (appState.isDedicatedParticipantUrl && syncChannel) {
+                syncChannel.postMessage({ type: "LOCAL_TAB_VOTE", voteData: votePayload });
+                sessionStorage.setItem("menti_msi_player_v2", JSON.stringify(localPlayer));
+                renderParticipant();
+                return;
+            }
+
+            // Case C: Voting in Split View directly on presenter's machine
+            handleIncomingPlayerVote(votePayload);
+        }
+
+        /* =========================================================================
+           7. PRESENTER INTERACTIVE ACTIONS & CROWD SIMULATOR
+           ========================================================================= */
+        function prevSlide() {
+            stopTimer();
+            if (appState.currentSlideIndex > 0) {
+                appState.currentSlideIndex--;
+                persistAndBroadcast();
+                renderAll();
+            }
+        }
+
+        function nextSlide() {
+            stopTimer();
+            if (appState.currentSlideIndex < appState.slides.length) {
+                appState.currentSlideIndex++;
+            } else {
+                // Restart back to Slide 1 from Leaderboard
+                appState.currentSlideIndex = 0;
+            }
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        function toggleHideResults() {
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide) return;
+            slide.resultsHidden = !slide.resultsHidden;
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        function toggleLockVoting() {
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide) return;
+            slide.votingLocked = !slide.votingLocked;
+            if (slide.votingLocked) stopTimer();
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        function toggleRevealAnswer() {
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide) return;
+            slide.revealed = !slide.revealed;
+            if (slide.revealed) {
+                slide.resultsHidden = false;
+                stopTimer();
+                spawnFloatingEmoji("🎉");
+            }
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        function toggleChartLayout() {
+            appState.chartLayout = appState.chartLayout === "vertical" ? "horizontal" : "vertical";
+            persistAndBroadcast();
+            renderAll();
+        }
+
+        /* Simulate 10 realistic live audience votes with staggered animation */
+        function simulateAudienceVotes() {
+            const slide = appState.slides[appState.currentSlideIndex];
+            if (!slide) return;
+            if (slide.votingLocked) {
+                showToast("🔒", appState.lang === "pl" ? "Odblokuj głosowanie, aby dodać głosy!" : "Unlock voting first!");
+                return;
+            }
+
+            // Ensure demo colleagues exist on leaderboard when running demo simulation
+            const demoNames = ["Ania (Kraków R&D)", "Tomek (Radio SW)", "Marta (PMO)", "Kuba (Cloud)", "Ola (CyberSec)"];
+            demoNames.forEach(dn => {
+                if (!appState.leaderboard.some(p => p.name === dn)) {
+                    appState.leaderboard.push({ id: "bot_" + dn, name: dn, score: 0, isBot: true });
+                }
+            });
+
+            const emojis = ["❤️", "👍", "🚀", "🎉", "💡"];
+            let step = 0;
+            const totalSimulated = 10;
+
+            const simInterval = setInterval(() => {
+                step++;
+                // Weighted realistic distribution: ~62% chance for correct answer, ~38% distributed across distractors
+                const roll = Math.random();
+                let pickedIdx;
+                if (roll < 0.62) {
+                    pickedIdx = slide.correctIndex;
+                } else {
+                    pickedIdx = Math.floor(Math.random() * slide.options.length);
+                }
+
+                slide.votes[pickedIdx] = (slide.votes[pickedIdx] || 0) + 1;
+
+                // Award random points to simulated colleagues on leaderboard
+                const randomBot = appState.leaderboard[Math.floor(Math.random() * appState.leaderboard.length)];
+                if (randomBot && pickedIdx === slide.correctIndex) {
+                    randomBot.score += 700 + Math.floor(Math.random() * 280);
+                }
+
+                if (step % 3 === 0) {
+                    const em = emojis[Math.floor(Math.random() * emojis.length)];
+                    spawnFloatingEmoji(em);
+                }
+
+                persistAndBroadcast();
+                renderAll();
+
+                if (step >= totalSimulated) {
+                    clearInterval(simInterval);
+                }
+            }, 130);
+        }
+
+        /* Countdown Timer */
+        function toggleTimer() {
+            if (appState.currentSlideIndex >= appState.slides.length) return;
+            if (timerRunning) {
+                stopTimer();
+            } else {
+                timerSeconds = 25;
+                timerRunning = true;
+                const timerBtn = document.getElementById("timerBtn");
+                timerBtn.classList.add("bg-amber-100", "text-amber-800", "border-amber-300");
+                updateTimerUI();
+
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateTimerUI();
+                    renderParticipant();
+                    if (timerSeconds <= 0) {
+                        stopTimer();
+                        const slide = appState.slides[appState.currentSlideIndex];
+                        if (slide) {
+                            slide.votingLocked = true;
+                            persistAndBroadcast();
+                            renderAll();
+                            showToast("⏱", appState.lang === "pl" ? "Czas minął! Głosowanie zamknięte." : "Time's up! Voting locked.");
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            timerRunning = false;
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            timerSeconds = 25;
+            const timerBtn = document.getElementById("timerBtn");
+            if (timerBtn) {
+                timerBtn.classList.remove("bg-amber-100", "text-amber-800", "border-amber-300");
+            }
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const disp = document.getElementById("timerDisplay");
+            if (disp) disp.textContent = `${timerSeconds}s`;
+        }
+
+        /* Floating Emoji Reactions */
+        function sendReaction(emoji) {
+            if (appState.isDedicatedParticipantUrl && clientHostConn && clientHostConn.open) {
+                clientHostConn.send({ type: "REACTION", emoji });
+                showToast(emoji, "Wysłano reakcję na ekran główny!");
+                return;
+            }
+            spawnFloatingEmoji(emoji);
+            if (syncChannel) {
+                syncChannel.postMessage({ type: "REACTION", emoji });
+            }
+        }
+
+        function spawnFloatingEmoji(emoji) {
+            const stage = document.getElementById("reactionsStage");
+            if (!stage) return;
+            const el = document.createElement("div");
+            el.className = "floating-reaction";
+            el.textContent = emoji;
+            // Random horizontal offset on the right side of the slide, just like Mentimeter
+            const rightPx = 24 + Math.floor(Math.random() * 140);
+            el.style.right = `${rightPx}px`;
+            stage.appendChild(el);
+            setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 2600);
+        }
+
+        /* =========================================================================
+           8. SLIDE EDITOR WORKSPACE
+           ========================================================================= */
+        function renderEditor() {
+            const listEl = document.getElementById("editorSlideList");
+            const formEl = document.getElementById("editorFormContainer");
+
+            if (appState.editorSelectedIndex >= appState.slides.length) {
+                appState.editorSelectedIndex = Math.max(0, appState.slides.length - 1);
+            }
+
+            // Render Sidebar List
+            listEl.innerHTML = appState.slides.map((s, idx) => {
+                const isSelected = idx === appState.editorSelectedIndex;
+                return `
+                    <div onclick="selectEditorSlide(${idx})"
+                         class="p-3.5 rounded-2xl border cursor-pointer transition-all flex items-start justify-between gap-2 ${isSelected ? 'bg-blue-50 border-blue-400 shadow-sm' : 'bg-slate-50 hover:bg-slate-100 border-slate-200'}">
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-extrabold text-blue-600 uppercase">Slajd ${idx + 1}</span>
+                            <p class="text-xs sm:text-sm font-bold text-slate-900 truncate mt-0.5">${escapeHtml(s.question)}</p>
+                            <span class="text-[11px] text-slate-500">${s.options.length} opcje • ${s.votes.reduce((a, b) => a + b, 0)} gł.</span>
+                        </div>
+                        ${appState.slides.length > 1 ? `
+                            <button onclick="event.stopPropagation(); deleteSlide(${idx})" class="p-1.5 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition" title="Usuń slajd">
+                                ✕
+                            </button>
+                        ` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            const activeSlide = appState.slides[appState.editorSelectedIndex];
+            if (!activeSlide) return;
+
+            // Render Active Slide Form
+            const optionsInputsHtml = activeSlide.options.map((opt, oIdx) => {
+                const palette = BAR_PALETTE[oIdx % BAR_PALETTE.length];
+                const isCorrect = oIdx === activeSlide.correctIndex;
+                return `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl ${palette.bg} text-white font-black text-xs flex items-center justify-center shrink-0">
+                            ${palette.label}
+                        </span>
+                        <input type="text"
+                               value="${escapeAttr(opt)}"
+                               oninput="updateSlideOption(${oIdx}, this.value)"
+                               class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold"/>
+                        <button type="button"
+                                onclick="setSlideCorrectOption(${oIdx})"
+                                class="px-3 py-2.5 rounded-xl text-xs font-extrabold border transition shrink-0 ${isCorrect ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'}">
+                            ${isCorrect ? '✓ Poprawna' : 'Ustaw jako poprawną'}
+                        </button>
+                    </div>
+                `;
+            }).join("");
+
+            formEl.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase text-blue-600">Edycja Slajdu ${appState.editorSelectedIndex + 1}</span>
+                            <h3 class="text-lg font-black text-slate-900">Konfiguracja pytania Mentimeter</h3>
+                        </div>
+                        <button onclick="jumpToSlidePresentation(${appState.editorSelectedIndex})" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                            Pokaż na ekranie →
+                        </button>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Treść pytania</label>
+                        <input type="text"
+                               value="${escapeAttr(activeSlide.question)}"
+                               oninput="updateSlideQuestion(this.value)"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-base font-bold text-slate-900"/>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Warianty odpowiedzi (kliknij po prawej, aby oznaczyć poprawną)</label>
+                        <div class="space-y-2.5">
+                            ${optionsInputsHtml}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Notatka / ciekawostka historyczna (wyświetlana po odsłonięciu odpowiedzi)</label>
+                        <textarea rows="3"
+                                  oninput="updateSlideExplanation(this.value)"
+                                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs sm:text-sm font-medium text-slate-700">${escapeHtml(activeSlide.explanation || "")}</textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectEditorSlide(idx) {
+            appState.editorSelectedIndex = idx;
+            renderEditor();
+        }
+
+        function updateSlideQuestion(val) {
+            const s = appState.slides[appState.editorSelectedIndex];
+            if (!s) return;
+            s.question = val;
+            persistAndBroadcast();
+            // Update sidebar title smoothly
+            const listTitles = document.querySelectorAll("#editorSlideList p");
+            if (listTitles[appState.editorSelectedIndex]) {
+                listTitles[appState.editorSelectedIndex].textContent = val;
+            }
+        }
+
+        function updateSlideOption(optIdx, val) {
+            const s = appState.slides[appState.editorSelectedIndex];
+            if (!s) return;
+            s.options[optIdx] = val;
+            persistAndBroadcast();
+        }
+
+        function setSlideCorrectOption(optIdx) {
+            const s = appState.slides[appState.editorSelectedIndex];
+            if (!s) return;
+            s.correctIndex = optIdx;
+            persistAndBroadcast();
+            renderEditor();
+            showToast("✓", "Zaktualizowano poprawną odpowiedź");
+        }
+
+        function updateSlideExplanation(val) {
+            const s = appState.slides[appState.editorSelectedIndex];
+            if (!s) return;
+            s.explanation = val;
+            persistAndBroadcast();
+        }
+
+        function addNewSlide() {
+            const newId = "q_" + Date.now();
+            appState.slides.push({
+                id: newId,
+                question: "Where is Motorola Solutions' largest European R&D hub located?",
+                options: ["Warsaw", "Kraków", "Berlin", "London"],
+                correctIndex: 1,
+                votes: [0, 0, 0, 0],
+                revealed: false,
+                resultsHidden: false,
+                votingLocked: false,
+                explanation: "Kraków (Czerwone Maki / Green Office) hosts one of Motorola Solutions' largest global R&D and Software Engineering centers."
+            });
+            appState.editorSelectedIndex = appState.slides.length - 1;
+            persistAndBroadcast();
+            renderEditor();
+            showToast("➕", "Dodano nowy slajd!");
+        }
+
+        function deleteSlide(idx) {
+            if (appState.slides.length <= 1) return;
+            appState.slides.splice(idx, 1);
+            if (appState.currentSlideIndex >= appState.slides.length) {
+                appState.currentSlideIndex = appState.slides.length - 1;
+            }
+            if (appState.editorSelectedIndex >= appState.slides.length) {
+                appState.editorSelectedIndex = appState.slides.length - 1;
+            }
+            persistAndBroadcast();
+            renderEditor();
+        }
+
+        function jumpToSlidePresentation(idx) {
+            appState.currentSlideIndex = idx;
+            persistAndBroadcast();
+            setWorkspaceMode(window.innerWidth >= 1024 ? "split" : "presenter");
+        }
+
+        /* =========================================================================
+           9. REAL QR CODE GENERATOR, HOSTING EXPORT, CLIPBOARD & MODALS
+           ========================================================================= */
+        function renderQrCodeInModal() {
+            const container = document.getElementById("qrcodeContainer");
+            if (!container) return;
+            container.innerHTML = "";
+
+            const joinUrl = getParticipantJoinUrl();
+            const previewEl = document.getElementById("qrEncodedUrlPreview");
+            if (previewEl) previewEl.textContent = joinUrl;
+
+            const noticeBox = document.getElementById("sandboxNoticeBox");
+            if (noticeBox) {
+                if (isSandboxedEnvironment() && !appState.customPublicUrl) {
+                    noticeBox.classList.remove("hidden");
+                } else {
+                    noticeBox.classList.add("hidden");
+                }
+            }
+
+            const urlInput = document.getElementById("customPublicUrlInput");
+            if (urlInput && document.activeElement !== urlInput) {
+                urlInput.value = appState.customPublicUrl || (!isSandboxedEnvironment() ? (window.location.origin + window.location.pathname) : "");
+            }
+
+            if (typeof QRCode !== "undefined") {
+                try {
+                    new QRCode(container, {
+                        text: joinUrl,
+                        width: 168,
+                        height: 168,
+                        colorDark: "#0f172a",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } catch (e) {
+                    container.innerHTML = `<span class="text-xs text-slate-400">Kod PIN: ${formatPin(appState.roomCode)}</span>`;
+                }
+            }
+            updateNetworkBadges(true);
+        }
+
+        function updateCustomPublicUrl(val) {
+            appState.customPublicUrl = val.trim();
+            persistAndBroadcast();
+            renderQrCodeInModal();
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const tempInput = document.createElement("textarea");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+                showToast("📋", successMsg);
+            } catch (err) {
+                showToast("ℹ️", text);
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function copyRoomCode() {
+            const formatted = formatPin(appState.roomCode);
+            copyTextToClipboard(formatted, `Skopiowano kod PIN: ${formatted}`);
+        }
+
+        function copyParticipantLink() {
+            const base = getEffectiveBaseUrl();
+            if (!base) {
+                showToast("💡", "Najpierw pobierz plik .html i wrzuć go np. na Netlify Drop lub wklej publiczny URL powyżej.");
+                return;
+            }
+            const url = getParticipantJoinUrl();
+            copyTextToClipboard(url, "Skopiowano bezpośredni link dla uczestników!");
+        }
+
+        function openLocalParticipantTab() {
+            closeQrModal();
+            setWorkspaceMode("split");
+            showToast("📱", "Wpisz swój nick na telefonie po prawej stronie i kliknij „Dołącz do gry”!");
+        }
+
+        /* 1-Click Self-Contained HTML Exporter so Presenter can drop it on Netlify / Intranet */
+        function downloadStandaloneHtml() {
+            try {
+                const clone = document.documentElement.cloneNode(true);
+                // Clean transient runtime DOM elements inside clone so downloaded app boots cleanly
+                const cleanIds = ["qrcodeContainer", "presenterSlideBody", "participantScreenBody", "reactionsStage", "editorSlideList", "editorFormContainer"];
+                cleanIds.forEach(id => {
+                    const el = clone.querySelector(`#${id}`);
+                    if (el) el.innerHTML = "";
+                });
+                const qrModalEl = clone.querySelector("#qrModal");
+                if (qrModalEl) {
+                    qrModalEl.classList.add("hidden");
+                    qrModalEl.classList.remove("flex");
+                }
+
+                const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+                const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "index.html";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("⬇", "Pobrano plik index.html! Wrzuć go np. na app.netlify.com/drop");
+            } catch (err) {
+                console.error("Download error:", err);
+                showToast("⚠️", "Nie udało się wygenerować pliku.");
+            }
+        }
+
+        function openQrModal() {
+            renderQrCodeInModal();
+            const m = document.getElementById("qrModal");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+        }
+        function closeQrModal() {
+            const m = document.getElementById("qrModal");
+            m.classList.add("hidden");
+            m.classList.remove("flex");
+        }
+
+        function openChangeNickname() {
+            if (!localPlayer.joined) return;
+            document.getElementById("nicknameInput").value = localPlayer.name;
+            const m = document.getElementById("nicknameModal");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+            setTimeout(() => document.getElementById("nicknameInput").focus(), 50);
+        }
+        function closeNicknameModal() {
+            const m = document.getElementById("nicknameModal");
+            m.classList.add("hidden");
+            m.classList.remove("flex");
+        }
+        function saveNickname() {
+            const val = document.getElementById("nicknameInput").value.trim();
+            if (val) {
+                localPlayer.name = val;
+                registerPlayerOnLeaderboard(localPlayer.id, val);
+            }
+            closeNicknameModal();
+        }
+
+        function openResetModal() {
+            const m = document.getElementById("resetModal");
+            m.classList.remove("hidden");
+            m.classList.add("flex");
+        }
+        function closeResetModal() {
+            const m = document.getElementById("resetModal");
+            m.classList.add("hidden");
+            m.classList.remove("flex");
+        }
+        function confirmResetSession() {
+            stopTimer();
+            appState.slides.forEach(s => {
+                s.votes = s.options.map(() => 0);
+                s.revealed = false;
+                s.resultsHidden = false;
+                s.votingLocked = false;
+            });
+            appState.leaderboard = [];
+            appState.currentSlideIndex = 0;
+            localPlayer.score = 0;
+            localPlayer.answers = {};
+            persistAndBroadcast();
+            closeResetModal();
+            renderAll();
+            showToast("🔄", appState.lang === "pl" ? "Zresetowano wyniki sesji!" : "Session votes reset!");
+        }
+
+        let toastTimer = null;
+        function showToast(icon, msg) {
+            const box = document.getElementById("toastBox");
+            document.getElementById("toastIcon").textContent = icon;
+            document.getElementById("toastMessage").textContent = msg;
+            box.classList.remove("opacity-0", "translate-y-3");
+            box.classList.add("opacity-100", "translate-y-0");
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add("opacity-0", "translate-y-3");
+                box.classList.remove("opacity-100", "translate-y-0");
+            }, 2400);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str);
+        }
+
+        function renderAll() {
+            updateNetworkBadges(true);
+            if (!appState.isDedicatedParticipantUrl) {
+                renderPresenter();
+            }
+            renderParticipant();
+        }
+
+        // Presenter keyboard navigation shortcuts (ArrowLeft / ArrowRight)
+        document.addEventListener("keydown", (e) => {
+            if (appState.mode === "editor") return;
+            const tag = (e.target && e.target.tagName) || "";
+            if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+            if (e.key === "ArrowRight") {
+                nextSlide();
+            } else if (e.key === "ArrowLeft") {
+                prevSlide();
+            }
+        });
+
+        /* Initialize Application */
+        window.onload = function () {
+            loadSavedState();
+            applyTranslations();
+
+            // Check if opened via scanned QR Code / Participant Join Link (?room=XXXXXX&mode=participant)
+            const params = new URLSearchParams(window.location.search);
+            const urlRoom = params.get("room");
+            const urlMode = params.get("mode");
+
+            if (urlRoom || urlMode === "participant") {
+                appState.isDedicatedParticipantUrl = true;
+                if (urlRoom) {
+                    const cleanUrlPin = urlRoom.replace(/\D/g, "");
+                    appState.roomCode = cleanUrlPin;
+                    if (localPlayer.joinedRoom !== cleanUrlPin) {
+                        localPlayer.joined = false;
+                        localPlayer.joinedRoom = cleanUrlPin;
+                        localPlayer.score = 0;
+                        localPlayer.answers = {};
+                    }
+                }
+                // Hide Presenter/Editor tabs on participant's phone so they only see the voting app
+                const nav = document.getElementById("workspaceModeNav");
+                if (nav) nav.classList.add("hidden");
+                const resetBtn = document.getElementById("resetSessionBtn");
+                if (resetBtn) resetBtn.classList.add("hidden");
+
+                setWorkspaceMode("participant");
+
+                // Reconnect automatically if participant refreshed their phone mid-game
+                if (localPlayer.joined && localPlayer.joinedRoom && localPlayer.name) {
+                    connectParticipantToRemoteHost(localPlayer.joinedRoom, localPlayer.name);
+                }
+            } else {
+                initPresenterPeerHost();
+                setWorkspaceMode(appState.mode);
+            }
+        };
+    </script>
+
+
+      <script>
+        (function() {
+          // The root element's background fills the whole page. As in CSS,
+          // the body's background is used when the root element has none.
+          function getPageBackgroundColor() {
+            var docStyle = window.getComputedStyle(document.documentElement);
+            var color = docStyle.backgroundColor;
+            if ((color === 'rgba(0, 0, 0, 0)' || color === 'transparent') &&
+                docStyle.backgroundImage === 'none' && document.body) {
+              color = window.getComputedStyle(document.body).backgroundColor;
+            }
+            return color || '';
+          }
+
+          var lastReportedColor = '';
+          function reportBackgroundColor() {
+            try {
+              var color = getPageBackgroundColor();
+              if (color === lastReportedColor) return;
+              lastReportedColor = color;
+              window.parent.postMessage({
+                type: 'ATARI_CODE_EMBED_BACKGROUND_COLOR',
+                backgroundColor: color
+              }, '*');
+            } catch (e) {}
+          }
+
+          // The page background usually changes through an attribute on html
+          // or body (for example a theme class), a style sheet in head, or the
+          // system color scheme.
+          if (typeof MutationObserver !== 'undefined') {
+            var observer = new MutationObserver(reportBackgroundColor);
+            observer.observe(document.documentElement, {attributes: true});
+            if (document.body) {
+              observer.observe(document.body, {attributes: true});
+            }
+            if (document.head) {
+              observer.observe(document.head, {
+                attributes: true,
+                childList: true,
+                subtree: true,
+                characterData: true
+              });
+            }
+          }
+          var colorSchemeQuery =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+          if (colorSchemeQuery && colorSchemeQuery.addEventListener) {
+            colorSchemeQuery.addEventListener('change', reportBackgroundColor);
+          }
+          window.addEventListener('load', reportBackgroundColor);
+          window.addEventListener('transitionend', reportBackgroundColor);
+          window.addEventListener('animationend', reportBackgroundColor);
+          reportBackgroundColor();
+        })();
+      </script>
+    </body></html>
